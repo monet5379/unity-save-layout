@@ -39,21 +39,58 @@ namespace SaveLayout
                 var path = SavePaths.ProfilePath(i);
                 var exists = File.Exists(path);
                 var status = ClassifyProfile(path, exists, hub?.Profiles != null && i < hub.Profiles.Length ? hub.Profiles[i] : null);
+                var sidePath = SavePaths.SidePath(i);
+                var sideExists = File.Exists(sidePath);
+                var sideStatus = ClassifySide(sidePath, sideExists, out var sideValid);
                 report.Slots[i] = new SlotStatus
                 {
                     Index = i,
                     Path = path,
                     FileExists = exists,
-                    Status = status
+                    Status = status,
+                    SidePath = sidePath,
+                    SideExists = sideExists,
+                    SideStatus = sideStatus,
+                    SideValid = sideValid
                 };
             }
 
             var sb = new StringBuilder();
             sb.Append($"Meta={report.MetaStatus} selected={report.SelectedProfileIndex}");
             for (var i = 0; i < report.Slots.Length; i++)
-                sb.Append($" | P{i}={report.Slots[i].Status}");
+            {
+                var s = report.Slots[i];
+                var sidePart = s.SideStatus == SlotDiskStatus.Ok
+                    ? $"side={s.SideStatus}(v={(s.SideValid ? 1 : 0)})"
+                    : $"side={s.SideStatus}";
+                sb.Append($" | P{i}={s.Status} {sidePart}");
+            }
+
             report.Summary = sb.ToString();
             return report;
+        }
+
+        static SlotDiskStatus ClassifySide(string path, bool exists, out bool sideValid)
+        {
+            sideValid = false;
+            if (!exists)
+                return SlotDiskStatus.Missing;
+            if (SlotFailureHandler.IsEmptyFile(path))
+                return SlotDiskStatus.Empty;
+
+            try
+            {
+                var json = AtomicFile.TryReadAllText(path);
+                var side = SlotFailureHandler.TryDeserializeSide(json, out _);
+                if (side == null)
+                    return SlotDiskStatus.Corrupt;
+                sideValid = side.Valid;
+                return SlotDiskStatus.Ok;
+            }
+            catch
+            {
+                return SlotDiskStatus.Corrupt;
+            }
         }
 
         static SlotDiskStatus ClassifyMeta(string path, bool exists)

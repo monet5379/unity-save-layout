@@ -15,6 +15,11 @@ namespace SaveLayout
         public SlotDiskStatus Status { get; set; }
         public string Path { get; set; }
         public bool FileExists { get; set; }
+
+        public string SidePath { get; set; }
+        public bool SideExists { get; set; }
+        public SlotDiskStatus SideStatus { get; set; }
+        public bool SideValid { get; set; }
     }
 
     public sealed class SlotReport

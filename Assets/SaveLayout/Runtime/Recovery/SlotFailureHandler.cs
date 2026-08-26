@@ -63,5 +63,54 @@ namespace SaveLayout
                 return null;
             }
         }
+
+        /// <summary>
+        /// Empty and corrupt Side share one policy: timestamp backup then treat as missing.
+        /// </summary>
+        public static SideData HandleBadSide(int slotIndex, string path, string reason)
+        {
+            Debug.LogWarning($"[SaveLayout] Side {slotIndex} {reason}; backing up and clearing side.");
+            try
+            {
+                BackupStore.BackupSide(slotIndex, path);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[SaveLayout] Backup failed for side {slotIndex}: {e.Message}");
+                AtomicFile.DeleteIfExists(path);
+            }
+
+            return null;
+        }
+
+        public static SideData TryDeserializeSide(string json, out string error)
+        {
+            error = null;
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                error = "empty content";
+                return null;
+            }
+
+            try
+            {
+                var side = JsonConvert.DeserializeObject<SideData>(json);
+                if (side == null)
+                {
+                    error = "null deserialize";
+                    return null;
+                }
+
+                if (side.Payload == null)
+                    side.Payload = new Newtonsoft.Json.Linq.JObject();
+
+                return side;
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+                return null;
+            }
+        }
     }
 }

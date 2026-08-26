@@ -41,6 +41,23 @@ namespace SaveLayout
 
         public void ClearProfileSlot(int index) => _save.ClearProfileSlot(index);
 
+        public void SaveSide(int slotIndex, JObject payload = null)
+        {
+            var side = SideData.CreateDefault();
+            side.Valid = true;
+            side.Payload = payload ?? new JObject();
+            _save.WriteSide(slotIndex, side);
+        }
+
+        public bool TryGetSide(int slotIndex, out SideData side) =>
+            _save.TryReadSide(slotIndex, out side);
+
+        public bool IsSideValid(int slotIndex) => _save.IsSideValid(slotIndex);
+
+        public void InvalidateSide(int slotIndex) => _save.InvalidateSide(slotIndex);
+
+        public void ClearSide(int slotIndex) => _save.ClearSide(slotIndex);
+
         public void Save() => _save.Save();
 
         public void ProcessPendingSave() => _save.ProcessPendingSave();
@@ -85,6 +102,29 @@ namespace SaveLayout
         public void InjectCorruptProfile(int slotIndex)
         {
             AtomicFile.Write(SavePaths.ProfilePath(slotIndex), "{ not valid json");
+        }
+
+        public void InjectSide(int slotIndex, SideData data)
+        {
+            _save.WriteSide(slotIndex, data ?? SideData.CreateDefault());
+        }
+
+        public void InjectEmptySide(int slotIndex)
+        {
+            AtomicFile.Write(SavePaths.SidePath(slotIndex), string.Empty);
+        }
+
+        public void InjectCorruptSide(int slotIndex)
+        {
+            AtomicFile.Write(SavePaths.SidePath(slotIndex), "{ not valid json");
+        }
+
+        public void InjectInvalidSide(int slotIndex, JObject payload = null)
+        {
+            var side = SideData.CreateDefault();
+            side.Valid = false;
+            side.Payload = payload ?? new JObject();
+            _save.WriteSide(slotIndex, side);
         }
 
         public void InjectMetaOnly()

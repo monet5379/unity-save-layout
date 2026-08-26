@@ -2,13 +2,13 @@
 
 **English** | [한국어](README.ko.md)
 
-A Unity profile save layout: **one Main file per slot**, shared **Meta**, and per-slot failure isolation as plain JSON under `Application.persistentDataPath`.
+A Unity profile save layout: **one Main file per slot**, optional **Side** companion per slot, shared **Meta**, and per-slot failure isolation as plain JSON under `Application.persistentDataPath`.
 
 **Includes**
 
-- **Runtime** — Meta + Profile0..2 save/load, cooldown·pending, AtomicWrite, slot backup on corrupt/empty files, `ClearProfileSlot` (intentional delete — no failure-backup path)
+- **Runtime** — Meta + Profile0..N save/load, per-slot **Side** lane (path, atomic write, invalidate/clear), cooldown·pending for Main, AtomicWrite, slot backup on corrupt/empty files, `ClearProfileSlot` (intentional delete — clears Side too; no failure-backup path)
 - **Editor** — window and menus that only call the Runtime API
-- **Demo** (optional) — host boot, Title → slot-select uGUI, F1 scenario inject (playground, not a shipping save schema)
+- **Demo** (optional) — host boot, Title → slot-select uGUI, F1 scenario inject including Side (playground, not a shipping save schema)
 
 Copy only **`Assets/SaveLayout`** into a game. `Assets/Demo` is reference-only.
 
@@ -22,21 +22,24 @@ Serialization uses **Newtonsoft.Json**.
 
 ## Invariants
 
-- **One Main per slot** — `{Product}_Profile{N}`. This package has no canonical `runs/` / `run_N`. Run vs permanent progress is the **game’s** job via Profile JSON fields or owned companion files.
+- **One Main per slot** — `{Product}_Profile{N}`. This package has no canonical `runs/` folder. Run vs permanent progress can use **Side** or title-owned fields/files.
+- **Main ≠ Side** — `Save` / flush write **Profile Main + Meta only**. Side uses `SaveSide` / `InvalidateSide` / `ClearSide`. One call never rewrites both.
+- **Side is slot-bound** — `{Product}_Profile{N}_Side`. `ClearProfileSlot(N)` deletes Main and Side for N.
+- **valid is a layout hint** — `InvalidateSide` keeps the file but marks `valid=false`. Crash/quit policy is title-owned.
 - **Shared Meta** — `{Product}_Meta` holds `SelectedProfileIndex` (and Meta sequence). If the last slot must travel with the save set, do not keep it in `PlayerPrefs` alone.
-- **Disk truth is the profile files** — the runtime hub is Meta + Profile assembly.
-- **Save writes the selected slot** — that call does not rewrite other slot Mains.
-- **Slot isolation** — corrupt/empty Profile N → backup N (local) then null. Other Mains stay.
-- **Pending needs a tick** — `Save` may only set pending. Call `ProcessPendingSave` from the host update.
+- **Disk truth for the hub is Meta + Profile** — `LoadWithRecovery` assembles Main only. Read Side via `TryGetSide`.
+- **Save writes the selected slot Main** — that call does not rewrite other slot Mains.
+- **Slot isolation** — corrupt/empty Profile N or Side N → backup that file (local) then treat as missing/null. Other slots stay.
+- **Pending needs a tick** — Main `Save` may only set pending. Call `ProcessPendingSave` from the host update. Side writes are immediate (no Main cooldown).
 - **Save JSON ≠ balance JSON** — not a table/Facade pipeline.
-- **Backup / temp are local** — do not register `Backup/` or write-time temps as cloud truth.
+- **Backup / temp are local** — do not register `Backup/` or write-time temps as cloud truth. Whether Side joins cloud sync is title-owned (default advice: Main first).
 
 ## Out of scope
 
 - Gameplay, combat, or stages
-- **Separate run files** (`runs/`, delete-run-only API)
+- **Separate `runs/` tree** or delete-run-only product API beyond Side
 - Legacy / other-format save **migration**
-- Auto-save-only slots (lanes) — extend with a separate index in the game if needed
+- Timer autosave, Continue UI, or genre rules (session invalidate vs keep-valid autosave) — title-owned; see Side lane recipes below
 - Excel/sheet → Json·SO **fixed-definition Facade** (separate OSS)
 - Profile Rot, AES, Steam Cloud merge·conflict UI (layout is cloud-friendly; sync belongs to the title)
 - Settings — `PlayerPrefs` or a game-owned settings file
@@ -50,36 +53,62 @@ Default (Dev builds insert `_Dev` before `.json`):
 {persistentDataPath}/
   {Product}_Meta[_Dev].json
   {Product}_Profile0[_Dev].json
+  {Product}_Profile0_Side[_Dev].json
   {Product}_Profile1[_Dev].json
+  {Product}_Profile1_Side[_Dev].json
   {Product}_Profile2[_Dev].json
+  {Product}_Profile2_Side[_Dev].json
   Backup/                    # local recovery only
     {timestamp}_Profile{N}...
+    {timestamp}_Profile{N}_Side...
 ```
 
 | Axis | Choice |
 |----|------|
-| Disk | Meta + Profile0..2 — **one Main per slot** |
-| Save | cooldown + pending → selected Profile Main → Meta |
-| Load | Meta + Profile0..2 → assemble hub (default hub if missing) |
-| Fail | timestamp backup for that profile only, then null |
-| Observe | Title UI / F1 / editor: slot select, diagnostics, scenario inject |
+| Disk | Meta + Profile0..N Main + optional Side per slot |
+| Save Main | cooldown + pending → selected Profile Main → Meta |
+| Save Side | immediate `SaveSide` / `InvalidateSide` / `ClearSide` |
+| Load | Meta + Profile0..N → assemble hub (default hub if no Meta/Profile). Side via `TryGetSide` |
+| Fail | timestamp backup for that Main or Side only |
+| Observe | Title UI / F1 / editor: slot select, Side diagnostics, scenario inject |
 
 ```text
-Save:   Selected Profile → Profile Main → Meta
-Load:   Meta + Profile0..2 → Assemble hub
-        (no layout files → default hub)
-Fail:   bad Profile N → backup N → slot N = null
+Save Main:  Selected Profile → Profile Main → Meta
+Save Side:  SaveSide(N) → Profile N Side (valid=true)
+Load:       Meta + Profile0..N → Assemble hub
+            (no Meta/Profile → default hub; Side alone does not count)
+Fail:       bad Profile/Side N → backup N → missing/null for that file
 ```
+
+## Side lane
+
+Per-slot companion file. Payload schema is title-owned (`SideData`: `schemaVersion`, `valid`, `payload`).
+
+```csharp
+api.SaveSide(slotIndex, payload);          // valid=true
+api.TryGetSide(slotIndex, out var side);   // OK JSON → true; check side.Valid
+api.IsSideValid(slotIndex);
+api.InvalidateSide(slotIndex);             // keep file, valid=false
+api.ClearSide(slotIndex);                  // delete file
+```
+
+**Title recipes (not enforced by Runtime)**
+
+- **Session** — `SaveSide` at safe points; on Give Up / unclean exit `InvalidateSide` (or `ClearSide`); Continue uses Side only when `IsSideValid`.
+- **Autosave** — keep `valid=true`; Continue defaults to Main; optional title recovery from Side. Do not auto-invalidate on crash unless the title chooses to.
+- Demo Title UI does not list Side as a profile card; use F1 to exercise the lane.
 
 ## Failure scenarios
 
 Reproduce first (Demo F1 / Dev tools):
 
-1. **Empty profile / corrupt JSON** — that slot only becomes null; others stay
+1. **Empty profile / corrupt JSON** — that slot Main only becomes null; others stay
 2. **Meta only** — fix selected index, then boot with empty/partial profiles
 3. **Nothing on disk** — create default hub
+4. **Corrupt / empty Side** — that Side backed up and cleared; Main for the slot stays
+5. **Invalidate Side** — Main unchanged; `IsSideValid` false
 
-Keep one backup policy for empty Profile and corrupt JSON (recommended: timestamp backup then null for both).
+Keep one backup policy for empty and corrupt (recommended: timestamp backup then missing for both).
 
 ## Demo (optional)
 
@@ -89,10 +118,10 @@ Playground only — not a full title `GameData` / profile schema. Lives under `A
 
 1. Enter Play — `DemoHost` boots (`LoadWithRecovery`), Title uGUI is created at runtime
 2. **Title** — start game / quit (keyboard, pad, mouse)
-3. **Profile select** — three slot cards (empty = new game, occupied = stub summary); confirm delete then `ClearProfileSlot`
+3. **Profile select** — three slot cards (empty = new game, occupied = stub summary); confirm delete then `ClearProfileSlot` (clears Side too)
 4. **Entered stub** — shows selected slot index; return to title (no gameplay scene load)
-5. **F1** — save/load, inject scenarios 1–3, slot diagnostics (side panel; F1 toggles)
-6. Editor: **Tools → Save Layout** — open/delete Meta·Profile paths (Release vs Dev)
+5. **F1** — save/load, Side save/invalidate/clear/corrupt inject, scenarios 1–3, diagnostics (side panel; F1 toggles)
+6. Editor: **Tools → Save Layout** — open/delete Meta·Profile·Side paths (Release vs Dev)
 
 Title scripts: `Assets/Demo/Title/` (`TitleFlow`, views, `TitleUiBuilder`). Slot payload stub: `DemoProfileStub` (`displayName`, `playCount`). UI copy: `SaveLayoutStrings` `title.*` (en/ko).
 

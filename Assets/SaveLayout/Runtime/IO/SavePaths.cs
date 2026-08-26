@@ -23,14 +23,27 @@ namespace SaveLayout
         public static string ProfilePath(int slotIndex) =>
             Path.Combine(RootDirectory, ProfileFileName(slotIndex));
 
+        public static string SideFileName(int slotIndex) =>
+            $"{SaveLayoutConfig.ProductName}_Profile{slotIndex}_Side{DevSuffix}.json";
+
+        public static string SidePath(int slotIndex) =>
+            Path.Combine(RootDirectory, SideFileName(slotIndex));
+
         public static IReadOnlyList<string> GetCanonicalPaths()
         {
             var list = new List<string> { MetaPath };
             for (var i = 0; i < SaveLayoutConfig.SlotCount; i++)
+            {
                 list.Add(ProfilePath(i));
+                list.Add(SidePath(i));
+            }
+
             return list;
         }
 
+        /// <summary>
+        /// Meta or Profile Main only. Side alone does not count as an existing layout.
+        /// </summary>
         public static bool AnyLayoutFileExists()
         {
             if (File.Exists(MetaPath))

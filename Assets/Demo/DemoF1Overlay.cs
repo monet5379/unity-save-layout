@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace SaveLayout.Demo
 {
     /// <summary>
-    /// F1 overlay: save/load, inject scenarios 1–5, diagnose.
+    /// F1 overlay: save/load, Side lane, inject scenarios 1–3, diagnose.
     /// </summary>
     public sealed class DemoF1Overlay : MonoBehaviour
     {
@@ -17,6 +17,9 @@ namespace SaveLayout.Demo
         object[] _statusArgs;
         string _statusLiteral;
         Vector2 _scroll;
+        GUIStyle _labelStyle;
+        GUIStyle _buttonStyle;
+        GUIStyle _boxStyle;
 
         void Awake()
         {
@@ -59,14 +62,37 @@ namespace SaveLayout.Demo
             return false;
         }
 
+        void EnsureGuiStyles()
+        {
+            if (_labelStyle != null)
+                return;
+
+            const int bump = 2;
+            _labelStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = GUI.skin.label.fontSize + bump,
+                wordWrap = true
+            };
+            _buttonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = GUI.skin.button.fontSize + bump
+            };
+            _boxStyle = new GUIStyle(GUI.skin.box)
+            {
+                fontSize = GUI.skin.box.fontSize + bump
+            };
+        }
+
         void OnGUI()
         {
             if (!_visible || host == null || host.Api == null)
                 return;
 
+            EnsureGuiStyles();
+
             const float width = 420f;
             var rect = new Rect(12, 12, width, Screen.height - 24);
-            GUI.Box(rect, SaveLayoutLocale.T("demo.title"));
+            GUI.Box(rect, SaveLayoutLocale.T("demo.title"), _boxStyle);
 
             GUILayout.BeginArea(new Rect(rect.x + 8, rect.y + 28, rect.width - 16, rect.height - 36));
             _scroll = GUILayout.BeginScrollView(_scroll);
@@ -77,11 +103,11 @@ namespace SaveLayout.Demo
             GUILayout.Label(SaveLayoutLocale.T(
                 "demo.product_line",
                 SaveLayoutConfig.ProductName,
-                SaveLayoutConfig.UseDevSuffix));
+                SaveLayoutConfig.UseDevSuffix), _labelStyle);
             GUILayout.Label(SaveLayoutLocale.T(
                 "demo.selected_line",
                 hub?.SelectedIndex ?? -1,
-                api.HasPendingSave));
+                api.HasPendingSave), _labelStyle);
             if (hub?.Profiles != null)
             {
                 for (var i = 0; i < hub.Profiles.Length; i++)
@@ -90,17 +116,17 @@ namespace SaveLayout.Demo
                     var name = p == null
                         ? SaveLayoutLocale.T("common.null")
                         : DemoProfileStub.GetDisplayName(p.Payload);
-                    GUILayout.Label(SaveLayoutLocale.T("demo.slot_line", i, name));
+                    GUILayout.Label(SaveLayoutLocale.T("demo.slot_line", i, name), _labelStyle);
                 }
             }
 
             GUILayout.Space(8);
-            GUILayout.Label(SaveLayoutLocale.T("demo.section_slots"));
+            GUILayout.Label(SaveLayoutLocale.T("demo.section_slots"), _labelStyle);
             GUILayout.BeginHorizontal();
             for (var i = 0; i < SaveLayoutConfig.SlotCount; i++)
             {
                 var idx = i;
-                if (GUILayout.Button(SaveLayoutLocale.T("demo.select", idx)))
+                if (GUILayout.Button(SaveLayoutLocale.T("demo.select", idx), _buttonStyle))
                 {
                     api.SelectSlot(idx);
                     api.SetProfilePayload(idx, DemoProfileStub.Create($"Slot{idx}", Random.Range(1, 99)));
@@ -111,21 +137,21 @@ namespace SaveLayout.Demo
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.save_pending")))
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.save_pending"), _buttonStyle))
             {
                 api.EnsureSelectedProfileSeeded();
                 api.Save();
                 SetStatusKey("demo.status.save_pending");
             }
 
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.flush_now")))
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.flush_now"), _buttonStyle))
             {
                 api.EnsureSelectedProfileSeeded();
                 api.FlushNow();
                 SetStatusKey("demo.status.flushed");
             }
 
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.reload")))
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.reload"), _buttonStyle))
             {
                 api.LoadWithRecovery();
                 SetStatusLiteral(api.Diagnose().Summary);
@@ -134,8 +160,40 @@ namespace SaveLayout.Demo
             GUILayout.EndHorizontal();
 
             GUILayout.Space(8);
-            GUILayout.Label(SaveLayoutLocale.T("demo.section_scenarios"));
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.scenario_1")))
+            GUILayout.Label(SaveLayoutLocale.T("demo.section_side"), _labelStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.side_save"), _buttonStyle))
+            {
+                var slot = hub?.SelectedIndex ?? 0;
+                api.SaveSide(slot, DemoProfileStub.Create($"Side{slot}", Random.Range(1, 99)));
+                SetStatusKey("demo.status.side_saved", slot);
+            }
+
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.side_invalidate"), _buttonStyle))
+            {
+                var slot = hub?.SelectedIndex ?? 0;
+                api.InvalidateSide(slot);
+                SetStatusKey("demo.status.side_invalidated", slot);
+            }
+
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.side_clear"), _buttonStyle))
+            {
+                var slot = hub?.SelectedIndex ?? 0;
+                api.ClearSide(slot);
+                SetStatusKey("demo.status.side_cleared", slot);
+            }
+
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.side_corrupt"), _buttonStyle))
+            {
+                var slot = hub?.SelectedIndex ?? 0;
+                api.InjectCorruptSide(slot);
+                SetStatusKey("demo.status.side_corrupt", slot);
+            }
+
+            GUILayout.Space(8);
+            GUILayout.Label(SaveLayoutLocale.T("demo.section_scenarios"), _labelStyle);
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.scenario_1"), _buttonStyle))
             {
                 EnsureBaseline(api);
                 api.InjectEmptyProfile(0);
@@ -143,27 +201,27 @@ namespace SaveLayout.Demo
                 SetStatusKey("demo.status.scenario_1");
             }
 
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.scenario_2")))
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.scenario_2"), _buttonStyle))
             {
                 api.InjectMetaOnly();
                 SetStatusKey("demo.status.scenario_2");
             }
 
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.scenario_3")))
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.scenario_3"), _buttonStyle))
             {
                 api.InjectNothing();
                 SetStatusKey("demo.status.scenario_3");
             }
 
             GUILayout.Space(8);
-            if (GUILayout.Button(SaveLayoutLocale.T("demo.diagnose")))
+            if (GUILayout.Button(SaveLayoutLocale.T("demo.diagnose"), _buttonStyle))
                 SetStatusLiteral(api.Diagnose().Summary);
 
             var status = ResolveStatus();
             if (!string.IsNullOrEmpty(status))
             {
                 GUILayout.Space(8);
-                GUILayout.Label(status);
+                GUILayout.Label(status, _labelStyle);
             }
 
             GUILayout.EndScrollView();

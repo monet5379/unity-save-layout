@@ -2,13 +2,13 @@
 
 [English](README.md) | **한국어**
 
-Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개**, 공유 **Meta**, 슬롯 단위 실패 격리를 `Application.persistentDataPath` 아래 Plain JSON으로 다뤄요.
+Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개**, 슬롯당 선택적 **Side** 레인, 공유 **Meta**, 슬롯 단위 실패 격리를 `Application.persistentDataPath` 아래 Plain JSON으로 다뤄요.
 
 **포함**
 
-- **Runtime** — Meta + Profile0..2 저장/로드, 쿨다운·pending, AtomicWrite, 손상·빈 파일 시 슬롯 백업, `ClearProfileSlot`(의도적 삭제 — 실패 백업 경로 없음)
+- **Runtime** — Meta + Profile0..N 저장/로드, 슬롯당 **Side** 레인(경로·원자 기록·Invalidate/Clear), Main 쿨다운·pending, AtomicWrite, 손상·빈 파일 시 슬롯 백업, `ClearProfileSlot`(의도적 삭제 — Side도 함께 삭제, 실패 백업 경로 없음)
 - **Editor** — Runtime API만 호출하는 창·메뉴
-- **Demo** (선택) — 호스트 부트, Title → 슬롯 선택 uGUI, F1 시나리오 주입 (놀이터, 출시 세이브 스키마 아님)
+- **Demo** (선택) — 호스트 부트, Title → 슬롯 선택 uGUI, Side 포함 F1 시나리오 주입 (놀이터, 출시 세이브 스키마 아님)
 
 게임에 넣을 패키지는 **`Assets/SaveLayout`**만 복사해요. `Assets/Demo`는 참고용이에요.
 
@@ -22,21 +22,24 @@ Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개
 
 ## 불변조건
 
-- **슬롯당 Main 1** — `{Product}_Profile{N}`. 이 패키지에 `runs/` · `run_N` 정본 없음. 런 vs 영구 진행 분리는 **게임**이 Profile JSON 필드 또는 소유 짝 파일로 확장해요.
+- **슬롯당 Main 1** — `{Product}_Profile{N}`. 패키지에 `runs/` 폴더 정본은 없어요. 런 vs 영구는 **Side** 또는 게임 소유 필드·파일로 확장해요.
+- **Main ≠ Side** — `Save` / flush는 **Profile Main + Meta만**. Side는 `SaveSide` / `InvalidateSide` / `ClearSide`. 한 호출이 둘을 같이 덮지 않아요.
+- **Side는 슬롯에 종속** — `{Product}_Profile{N}_Side`. `ClearProfileSlot(N)`은 N의 Main과 Side를 함께 지워요.
+- **valid는 레이아웃 힌트** — `InvalidateSide`는 파일을 남기고 `valid=false`. 강제 종료·Quit 정책은 타이틀 몫이에요.
 - **공유 Meta** — `{Product}_Meta`에 `SelectedProfileIndex`(및 Meta 시퀀스). 세이브 세트와 함께 가려면 마지막 슬롯을 `PlayerPrefs`에만 두지 마세요.
-- **디스크 정본은 프로필 파일** — 런타임 허브는 Meta + Profile 조립 결과예요.
-- **저장은 선택 슬롯** — 그 호출에서 다른 슬롯 Main을 다시 쓰지 않아요.
-- **슬롯 격리** — Profile N 손상·빈 파일 → N만 백업(로컬) 후 null. 다른 Main 유지.
-- **pending은 틱 필요** — `Save`가 pending만 켤 수 있어요. 호스트 업데이트에서 `ProcessPendingSave`를 호출하세요.
+- **허브 디스크 정본은 Meta + Profile** — `LoadWithRecovery`는 Main만 조립해요. Side는 `TryGetSide`로 읽어요.
+- **저장은 선택 슬롯 Main** — 그 호출에서 다른 슬롯 Main을 다시 쓰지 않아요.
+- **슬롯 격리** — Profile N 또는 Side N 손상·빈 파일 → 해당 파일만 백업(로컬) 후 없음/null. 다른 슬롯 유지.
+- **pending은 틱 필요** — Main `Save`가 pending만 켤 수 있어요. 호스트에서 `ProcessPendingSave`를 호출하세요. Side 쓰기는 즉시(Main 쿨다운과 무관).
 - **세이브 Json ≠ 밸런스 Json** — 테이블/Facade 파이프라인이 아니에요.
-- **Backup / temp는 로컬** — `Backup/`이나 기록 중 temp를 클라우드 정본으로 등록하지 마세요.
+- **Backup / temp는 로컬** — `Backup/`이나 기록 중 temp를 클라우드 정본으로 등록하지 마세요. Side를 클라우드에 넣을지는 타이틀(권장: Main 우선).
 
 ## 이 패키지가 아닌 것
 
 - 게임플레이·전투·스테이지
-- **런 파일 분리** (`runs/`, 런만 삭제 API)
+- **`runs/` 트리** 또는 Side를 넘는 런 전용 제품 API
 - 레거시·타 포맷 세이브 **이관/마이그레이션**
-- 자동 저장 전용 슬롯(레인) — 필요하면 게임이 별도 인덱스로 확장
+- 타이머 오토세이브·Continue UI·장르 규칙(세션 Invalidate vs valid 유지 오토) — 타이틀 소유; 아래 Side 레시피 참고
 - Excel/표 → Json·SO **고정 정의 Facade** (별도 OSS)
 - Profile Rot, AES, Steam Cloud merge·충돌 UI (레이아웃은 Cloud에 올리기 쉽게; 동기화는 타이틀)
 - 환경 설정 — `PlayerPrefs` 또는 게임 소유 settings 파일
@@ -50,36 +53,62 @@ Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개
 {persistentDataPath}/
   {Product}_Meta[_Dev].json
   {Product}_Profile0[_Dev].json
+  {Product}_Profile0_Side[_Dev].json
   {Product}_Profile1[_Dev].json
+  {Product}_Profile1_Side[_Dev].json
   {Product}_Profile2[_Dev].json
+  {Product}_Profile2_Side[_Dev].json
   Backup/                    # 로컬 복구 전용
     {timestamp}_Profile{N}...
+    {timestamp}_Profile{N}_Side...
 ```
 
 | 축 | 선택 |
 |----|------|
-| 디스크 | Meta + Profile0..2 — **슬롯당 Main 1** |
-| 저장 | 쿨다운 + pending → 선택 Profile Main → Meta |
-| 로드 | Meta + Profile0..2 → 허브 조립 (없으면 기본 허브) |
-| 실패 | 해당 프로필만 타임스탬프 백업 후 null |
-| 관측 | Title UI / F1 / 에디터: 슬롯 선택, 진단, 시나리오 주입 |
+| 디스크 | Meta + Profile0..N Main + 슬롯당 선택적 Side |
+| Main 저장 | 쿨다운 + pending → 선택 Profile Main → Meta |
+| Side 저장 | 즉시 `SaveSide` / `InvalidateSide` / `ClearSide` |
+| 로드 | Meta + Profile0..N → 허브 조립 (Meta/Profile 없으면 기본 허브). Side는 `TryGetSide` |
+| 실패 | 해당 Main 또는 Side만 타임스탬프 백업 |
+| 관측 | Title UI / F1 / 에디터: 슬롯·Side 진단, 시나리오 주입 |
 
 ```text
-Save:   Selected Profile → Profile Main → Meta
-Load:   Meta + Profile0..2 → Assemble hub
-        (no layout files → default hub)
-Fail:   bad Profile N → backup N → slot N = null
+Save Main:  Selected Profile → Profile Main → Meta
+Save Side:  SaveSide(N) → Profile N Side (valid=true)
+Load:       Meta + Profile0..N → Assemble hub
+            (Meta/Profile 없음 → default hub; Side만으로는 레이아웃 존재로 보지 않음)
+Fail:       bad Profile/Side N → backup N → 해당 파일 없음/null
 ```
+
+## Side 레인
+
+슬롯당 옆 파일이에요. Payload 스키마는 타이틀 소유 (`SideData`: `schemaVersion`, `valid`, `payload`).
+
+```csharp
+api.SaveSide(slotIndex, payload);          // valid=true
+api.TryGetSide(slotIndex, out var side);   // OK JSON이면 true; side.Valid 확인
+api.IsSideValid(slotIndex);
+api.InvalidateSide(slotIndex);             // 파일 유지, valid=false
+api.ClearSide(slotIndex);                  // 파일 삭제
+```
+
+**타이틀 레시피 (Runtime이 강제하지 않음)**
+
+- **Session** — 안전 지점에서 `SaveSide`; Give Up·비정상 종료 시 `InvalidateSide`(또는 `ClearSide`); Continue는 `IsSideValid`일 때만 Side.
+- **Autosave** — `valid=true` 유지; Continue 기본은 Main; 복구는 타이틀 선택. 크래시 때 자동 Invalidate는 타이틀이 원할 때만.
+- Demo Title UI는 Side를 프로필 카드로 올리지 않아요. 레인은 F1로 확인해요.
 
 ## 실패 시나리오
 
 우선 재현하세요 (Demo F1 / Dev 툴):
 
-1. **프로필 비어 있음 / JSON 손상** — 해당 슬롯만 null, 나머지 유지
+1. **프로필 비어 있음 / JSON 손상** — 해당 슬롯 Main만 null, 나머지 유지
 2. **Meta만 있음** — 선택 인덱스 보정 후 빈/부분 프로필로 기동
 3. **전부 없음** — 기본 허브 생성
+4. **손상·빈 Side** — 해당 Side만 백업 후 제거, 슬롯 Main 유지
+5. **Invalidate Side** — Main 유지, `IsSideValid` false
 
-빈 Profile과 JSON 손상의 백업 정책은 **하나로** 두세요 (권장: 둘 다 타임스탬프 백업 후 null).
+빈 파일과 JSON 손상의 백업 정책은 **하나로** 두세요 (권장: 둘 다 타임스탬프 백업 후 없음).
 
 ## Demo (선택)
 
@@ -89,10 +118,10 @@ Fail:   bad Profile N → backup N → slot N = null
 
 1. Play 진입 — `DemoHost` 부트(`LoadWithRecovery`), Title uGUI 런타임 생성
 2. **Title** — 게임 시작 / 게임 종료 (키보드·패드·마우스)
-3. **프로필 선택** — 슬롯 카드 3개 (빈 슬롯 = 새 게임, 점유 = stub 요약); 삭제 확인 후 `ClearProfileSlot`
+3. **프로필 선택** — 슬롯 카드 3개 (빈 슬롯 = 새 게임, 점유 = stub 요약); 삭제 확인 후 `ClearProfileSlot` (Side도 삭제)
 4. **Entered stub** — 선택 슬롯 인덱스 표시; 타이틀로 복귀 (게임플레이 씬 로드 없음)
-5. **F1** — 저장/로드, 시나리오 1–3 주입, 슬롯 진단 (사이드 패널; F1 토글)
-6. 에디터: **Tools → Save Layout** — Meta·Profile 경로 열기/삭제 (Release vs Dev)
+5. **F1** — 저장/로드, Side 저장·무효·삭제·손상 주입, 시나리오 1–3, 진단 (사이드 패널; F1 토글)
+6. 에디터: **Tools → Save Layout** — Meta·Profile·Side 경로 열기/삭제 (Release vs Dev)
 
 Title 스크립트: `Assets/Demo/Title/` (`TitleFlow`, 뷰, `TitleUiBuilder`). 슬롯 페이로드 stub: `DemoProfileStub` (`displayName`, `playCount`). UI 문구: `SaveLayoutStrings`의 `title.*` (en/ko).
 

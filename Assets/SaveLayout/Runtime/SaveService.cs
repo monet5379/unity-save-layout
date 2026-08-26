@@ -56,7 +56,7 @@ namespace SaveLayout
 
         /// <summary>
         /// Intentional clear: delete profile file and null the hub slot. Does not touch Meta.
-        /// Avoids the empty-file → backup failure path used for corrupt recovery.
+        /// Also clears the slot Side lane. Avoids the empty-file → backup failure path.
         /// </summary>
         public void ClearProfileSlot(int index)
         {
@@ -67,6 +67,83 @@ namespace SaveLayout
             AtomicFile.DeleteIfExists(SavePaths.ProfilePath(index));
             AtomicFile.DeleteIfExists(SavePaths.ProfilePath(index) + ".tmp");
             _hub.Profiles[index] = null;
+            ClearSide(index);
+        }
+
+        /// <summary>Immediate Side write; independent of Main save cooldown.</summary>
+        public void WriteSide(int slotIndex, SideData data)
+        {
+            EnsureSlotIndex(slotIndex);
+            if (data == null)
+                data = SideData.CreateDefault();
+            if (data.Payload == null)
+                data.Payload = new JObject();
+
+            data.SchemaVersion = SideData.CurrentSchemaVersion;
+            var json = JsonConvert.SerializeObject(data, _jsonSettings);
+            AtomicFile.Write(SavePaths.SidePath(slotIndex), json);
+        }
+
+        /// <summary>
+        /// Reads Side from disk. Missing → false. Empty/corrupt → backup then false.
+        /// Valid JSON with valid=false still returns true; caller checks side.Valid.
+        /// </summary>
+        public bool TryReadSide(int slotIndex, out SideData side)
+        {
+            EnsureSlotIndex(slotIndex);
+            side = null;
+            var path = SavePaths.SidePath(slotIndex);
+            if (!System.IO.File.Exists(path))
+                return false;
+
+            if (SlotFailureHandler.IsEmptyFile(path))
+            {
+                SlotFailureHandler.HandleBadSide(slotIndex, path, "empty");
+                return false;
+            }
+
+            var json = AtomicFile.TryReadAllText(path);
+            var parsed = SlotFailureHandler.TryDeserializeSide(json, out var error);
+            if (parsed == null)
+            {
+                SlotFailureHandler.HandleBadSide(slotIndex, path, error ?? "corrupt");
+                return false;
+            }
+
+            side = parsed;
+            return true;
+        }
+
+        public bool IsSideValid(int slotIndex)
+        {
+            if (!TryReadSide(slotIndex, out var side) || side == null)
+                return false;
+            return side.Valid;
+        }
+
+        /// <summary>Marks Side invalid on disk when present; no-op if missing.</summary>
+        public void InvalidateSide(int slotIndex)
+        {
+            EnsureSlotIndex(slotIndex);
+            if (!TryReadSide(slotIndex, out var side) || side == null)
+                return;
+
+            side.Valid = false;
+            WriteSide(slotIndex, side);
+        }
+
+        /// <summary>Intentional Side delete; no failure-backup path.</summary>
+        public void ClearSide(int slotIndex)
+        {
+            EnsureSlotIndex(slotIndex);
+            AtomicFile.DeleteIfExists(SavePaths.SidePath(slotIndex));
+            AtomicFile.DeleteIfExists(SavePaths.SidePath(slotIndex) + ".tmp");
+        }
+
+        void EnsureSlotIndex(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= SaveLayoutConfig.SlotCount)
+                throw new ArgumentOutOfRangeException(nameof(slotIndex));
         }
 
         /// <summary>May only set pending; call ProcessPendingSave from host Update.</summary>
