@@ -1,0 +1,22 @@
+%%{init: {'theme':'dark'}}%%
+flowchart TD
+  E["persistentDataPath"] --> M
+
+  subgraph META["META"]
+    M["선택 슬롯 · 시퀀스"]
+  end
+
+  subgraph MAIN["MAIN — 영구"]
+    P["Profile N"]
+  end
+
+  subgraph SIDE["SIDE — 선택"]
+    S["세션 · 오토 스냅샷"]
+  end
+
+  M --> P
+  P -.-> S
+
+  NOTE["허브 정본 = Meta + Main<br/>Side만 ≠ 세이브 있음<br/>Save flush ≠ SaveSide"]
+  P ~~~ NOTE
+  S ~~~ NOTE

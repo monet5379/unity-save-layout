@@ -1,0 +1,16 @@
+%%{init: {'theme':'dark'}}%%
+flowchart TD
+  E["손상 · 빈 파일"] --> B
+  T["타이틀 안전 지점"] --> S
+
+  subgraph BACKUP["BACKUP/ — 로컬 실패"]
+    B["타임스탬프 복사 → 없음 처리"]
+  end
+
+  subgraph SIDE["SIDE — 의도적 레인"]
+    S["SaveSide · valid 힌트"]
+  end
+
+  NOTE["Backup ≠ Continue<br/>실패 산출물 ≠ 세션 레인<br/>슬롯 삭제 ≠ Backup/ 정리"]
+  B ~~~ NOTE
+  S ~~~ NOTE

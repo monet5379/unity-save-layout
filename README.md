@@ -12,6 +12,14 @@ A Unity profile save layout: **one Main file per slot**, optional **Side** compa
 
 Copy only **`Assets/SaveLayout`** into a game. `Assets/Demo` is reference-only.
 
+![Layout — Main · Side · Meta](docs/images/layout.png)
+
+Source: [`docs/diagrams/layout.mmd`](docs/diagrams/layout.mmd)
+
+![Side lane ≠ Backup/](docs/images/side-lane.png)
+
+Source: [`docs/diagrams/side-lane.mmd`](docs/diagrams/side-lane.mmd)
+
 ## Install
 
 Copy `unity-save-layout/Assets/SaveLayout` into your project `Assets/` (keep Runtime/Editor asmdefs if present).
@@ -119,11 +127,23 @@ Playground only — not a full title `GameData` / profile schema. Lives under `A
 1. Enter Play — `DemoHost` boots (`LoadWithRecovery`), Title uGUI is created at runtime
 2. **Title** — start game / quit (keyboard, pad, mouse)
 3. **Profile select** — three slot cards (empty = new game, occupied = stub summary); confirm delete then `ClearProfileSlot` (clears Side too)
-4. **Entered stub** — shows selected slot index; return to title (no gameplay scene load)
+4. **Entered stub** — selected slot index + Main payload summary (name, level, gold, plays, highest stage) + Side line if present; return to title (no gameplay scene load)
 5. **F1** — save/load, Side save/invalidate/clear/corrupt inject, scenarios 1–3, diagnostics (side panel; F1 toggles)
 6. Editor: **Tools → Save Layout** — open/delete Meta·Profile·Side paths (Release vs Dev)
 
-Title scripts: `Assets/Demo/Title/` (`TitleFlow`, views, `TitleUiBuilder`). Slot payload stub: `DemoProfileStub` (`displayName`, `playCount`). UI copy: `SaveLayoutStrings` `title.*` (en/ko).
+Title scripts: `Assets/Demo/Title/` (`TitleFlow`, views, `TitleUiBuilder`). Demo payload: `DemoSaveConfig` + typed `DemoProfilePayload` (Main) / `DemoSidePayload` (session) + `DemoPayloadCodec` (shell `JObject` boundary). UI copy: `SaveLayoutStrings` (English) + optional `SaveLayoutStrings.Ko.cs` — delete that file and the Korean branch in `Get` if unused.
+
+## Demo payload (playground)
+
+Package shells (`ProfileData` / `SideData`) keep `JObject` payloads; Demo code uses typed models only. Keys/defaults: `Assets/Demo/DemoSaveConfig.cs`.
+
+| Disk | Demo payload |
+|------|----------------|
+| Meta | Package fields only (`selectedProfileIndex`, `metaSequence`) |
+| Profile Main | Hub progress: `displayName`, `character`, `currency`, `progress`, `stats`, `loadout`, … |
+| Side | Session/run: `runId`, `stage`, `runtime`, `timer` — layout `valid` stays on `SideData` |
+
+Factories: `DemoProfilePayload.CreateNew` / `CreateSample`, `DemoSidePayload.CreateSession` / `CreateSample`. Round-trip: `DemoPayloadCodec`. Entered session buttons (Hades-style): Start Run → Loot +100 → Give Up / Die (both bank `goldInRun` into Main gold and `ClearSide`; Die also bumps `deathCount`). Not a shipping `GameData` schema.
 
 ## Related
 

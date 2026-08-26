@@ -1,0 +1,22 @@
+%%{init: {'theme':'dark'}}%%
+flowchart TD
+  E["persistentDataPath"] --> M
+
+  subgraph META["META"]
+    M["Selected slot · sequence"]
+  end
+
+  subgraph MAIN["MAIN — permanent"]
+    P["Profile N"]
+  end
+
+  subgraph SIDE["SIDE — optional"]
+    S["Session · autosave snapshot"]
+  end
+
+  M --> P
+  P -.-> S
+
+  NOTE["Hub truth = Meta + Main<br/>Side alone ≠ save exists<br/>Save flush ≠ SaveSide"]
+  P ~~~ NOTE
+  S ~~~ NOTE

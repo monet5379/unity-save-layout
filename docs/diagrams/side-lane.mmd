@@ -1,0 +1,16 @@
+%%{init: {'theme':'dark'}}%%
+flowchart TD
+  E["Corrupt or empty file"] --> B
+  T["Title safety point"] --> S
+
+  subgraph BACKUP["BACKUP/ — local failure"]
+    B["Timestamp copy → treat missing"]
+  end
+
+  subgraph SIDE["SIDE — intentional lane"]
+    S["SaveSide · valid hint"]
+  end
+
+  NOTE["Backup ≠ Continue<br/>Failure artifact ≠ session lane<br/>Clear slot ≠ scrub Backup/"]
+  B ~~~ NOTE
+  S ~~~ NOTE

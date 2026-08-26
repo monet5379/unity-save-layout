@@ -12,6 +12,14 @@ Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개
 
 게임에 넣을 패키지는 **`Assets/SaveLayout`**만 복사해요. `Assets/Demo`는 참고용이에요.
 
+![레이아웃 — Main · Side · Meta](docs/images/layout.ko.png)
+
+정본: [`docs/diagrams/layout.ko.mmd`](docs/diagrams/layout.ko.mmd)
+
+![Side 레인 ≠ Backup/](docs/images/side-lane.ko.png)
+
+정본: [`docs/diagrams/side-lane.ko.mmd`](docs/diagrams/side-lane.ko.mmd)
+
 ## 설치
 
 `unity-save-layout/Assets/SaveLayout`를 프로젝트 `Assets/`로 통째 복사해요 (Runtime/Editor asmdef가 있으면 유지).
@@ -119,11 +127,23 @@ api.ClearSide(slotIndex);                  // 파일 삭제
 1. Play 진입 — `DemoHost` 부트(`LoadWithRecovery`), Title uGUI 런타임 생성
 2. **Title** — 게임 시작 / 게임 종료 (키보드·패드·마우스)
 3. **프로필 선택** — 슬롯 카드 3개 (빈 슬롯 = 새 게임, 점유 = stub 요약); 삭제 확인 후 `ClearProfileSlot` (Side도 삭제)
-4. **Entered stub** — 선택 슬롯 인덱스 표시; 타이틀로 복귀 (게임플레이 씬 로드 없음)
+4. **Entered stub** — 선택 슬롯 인덱스 + Main 요약(이름, 레벨, 골드, 플레이, 최고 스테이지) + Side 한 줄; 타이틀로 복귀 (게임플레이 씬 로드 없음)
 5. **F1** — 저장/로드, Side 저장·무효·삭제·손상 주입, 시나리오 1–3, 진단 (사이드 패널; F1 토글)
 6. 에디터: **Tools → Save Layout** — Meta·Profile·Side 경로 열기/삭제 (Release vs Dev)
 
-Title 스크립트: `Assets/Demo/Title/` (`TitleFlow`, 뷰, `TitleUiBuilder`). 슬롯 페이로드 stub: `DemoProfileStub` (`displayName`, `playCount`). UI 문구: `SaveLayoutStrings`의 `title.*` (en/ko).
+Title 스크립트: `Assets/Demo/Title/` (`TitleFlow`, 뷰, `TitleUiBuilder`). 데모 페이로드: `DemoSaveConfig` + typed `DemoProfilePayload`(Main) / `DemoSidePayload`(세션) + `DemoPayloadCodec`(셸 `JObject` 경계). UI 문구: `SaveLayoutStrings`(영어) + 선택 `SaveLayoutStrings.Ko.cs` — 불필요하면 해당 파일과 `Get`의 Korean 분기를 삭제.
+
+## 데모 페이로드 (놀이터)
+
+패키지 셸(`ProfileData` / `SideData`)은 `JObject` payload를 유지하고, Demo 코드는 typed 모델만 다룹니다. 키·기본값: `Assets/Demo/DemoSaveConfig.cs`.
+
+| 디스크 | 데모 페이로드 |
+|------|----------------|
+| Meta | 패키지 필드만 (`selectedProfileIndex`, `metaSequence`) |
+| Profile Main | 허브 진행: `displayName`, `character`, `currency`, `progress`, `stats`, `loadout`, … |
+| Side | 세션/런: `runId`, `stage`, `runtime`, `timer` — 레이아웃 `valid`는 `SideData` |
+
+팩토리: `DemoProfilePayload.CreateNew` / `CreateSample`, `DemoSidePayload.CreateSession` / `CreateSample`. 왕복: `DemoPayloadCodec`. Entered 세션 버튼(하데스식): Start Run → Loot +100 → Give Up / Die(둘 다 `goldInRun`을 Main gold에 합산 후 `ClearSide`; Die는 `deathCount`도 증가). 출시 `GameData` 스키마 아님.
 
 ## 관련
 
