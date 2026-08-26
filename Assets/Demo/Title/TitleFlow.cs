@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -78,6 +79,10 @@ namespace SaveLayout.Demo
 
             _ui.ConfirmYes.onClick.AddListener(ConfirmDeleteYes);
             _ui.ConfirmNo.onClick.AddListener(ConfirmDeleteNo);
+            _ui.EnteredStartRun.onClick.AddListener(OnStartRun);
+            _ui.EnteredLoot.onClick.AddListener(OnLootTick);
+            _ui.EnteredGiveUp.onClick.AddListener(OnGiveUp);
+            _ui.EnteredDie.onClick.AddListener(OnDie);
             _ui.EnteredBack.onClick.AddListener(() => ShowState(TitleScreenState.Title));
 
             _nav.MoveUp += OnMoveUp;
@@ -100,6 +105,14 @@ namespace SaveLayout.Demo
                 _ui.ConfirmNoLabel.text = SaveLayoutLocale.T("title.no");
             if (_ui.ConfirmTitle != null)
                 _ui.ConfirmTitle.text = SaveLayoutLocale.T("title.delete_confirm_title");
+            if (_ui.EnteredStartRunLabel != null)
+                _ui.EnteredStartRunLabel.text = SaveLayoutLocale.T("title.run_start");
+            if (_ui.EnteredLootLabel != null)
+                _ui.EnteredLootLabel.text = SaveLayoutLocale.T("title.run_loot");
+            if (_ui.EnteredGiveUpLabel != null)
+                _ui.EnteredGiveUpLabel.text = SaveLayoutLocale.T("title.run_give_up");
+            if (_ui.EnteredDieLabel != null)
+                _ui.EnteredDieLabel.text = SaveLayoutLocale.T("title.run_die");
             if (_ui.EnteredBackLabel != null)
                 _ui.EnteredBackLabel.text = SaveLayoutLocale.T("title.back_to_title");
 
@@ -110,8 +123,8 @@ namespace SaveLayout.Demo
             if (_state == TitleScreenState.ConfirmDelete && _pendingDeleteIndex >= 0)
                 RefreshConfirmBody();
 
-            if (_state == TitleScreenState.Entered && _enteredSlot >= 0 && _ui.EnteredLabel != null)
-                _ui.EnteredLabel.text = SaveLayoutLocale.T("title.entered", _enteredSlot);
+            if (_state == TitleScreenState.Entered && _enteredSlot >= 0)
+                RefreshEnteredPanel();
         }
 
         void ShowState(TitleScreenState state)
@@ -134,11 +147,78 @@ namespace SaveLayout.Demo
             }
             else if (state == TitleScreenState.Entered)
             {
-                if (_ui.EnteredLabel != null)
-                    _ui.EnteredLabel.text = SaveLayoutLocale.T("title.entered", _enteredSlot);
-                if (_ui.EnteredBackLabel != null)
-                    _ui.EnteredBackLabel.text = SaveLayoutLocale.T("title.back_to_title");
+                RefreshEnteredPanel();
             }
+        }
+
+        void RefreshEnteredPanel()
+        {
+            if (_ui.EnteredLabel != null)
+                _ui.EnteredLabel.text = SaveLayoutLocale.T("title.entered", _enteredSlot);
+            if (_ui.EnteredDetail != null)
+            {
+                _bridge.TryGetSide(_enteredSlot, out var side);
+                _ui.EnteredDetail.text = DemoProfilePayload.FormatEnteredDetail(
+                    _bridge.GetProfile(_enteredSlot),
+                    side);
+            }
+
+            if (_ui.EnteredStartRunLabel != null)
+                _ui.EnteredStartRunLabel.text = SaveLayoutLocale.T("title.run_start");
+            if (_ui.EnteredLootLabel != null)
+                _ui.EnteredLootLabel.text = SaveLayoutLocale.T("title.run_loot");
+            if (_ui.EnteredGiveUpLabel != null)
+                _ui.EnteredGiveUpLabel.text = SaveLayoutLocale.T("title.run_give_up");
+            if (_ui.EnteredDieLabel != null)
+                _ui.EnteredDieLabel.text = SaveLayoutLocale.T("title.run_die");
+            if (_ui.EnteredBackLabel != null)
+                _ui.EnteredBackLabel.text = SaveLayoutLocale.T("title.back_to_title");
+
+            var inRun = _enteredSlot >= 0 && _bridge.IsSideContinueable(_enteredSlot);
+            SetEnteredActionEnabled(_ui.EnteredStartRun, _ui.EnteredStartRunLabel, !inRun);
+            SetEnteredActionEnabled(_ui.EnteredLoot, _ui.EnteredLootLabel, inRun);
+            SetEnteredActionEnabled(_ui.EnteredGiveUp, _ui.EnteredGiveUpLabel, inRun);
+            SetEnteredActionEnabled(_ui.EnteredDie, _ui.EnteredDieLabel, inRun);
+        }
+
+        static void SetEnteredActionEnabled(Button button, Text label, bool enabled)
+        {
+            if (button != null)
+                button.interactable = enabled;
+            if (label != null)
+                label.color = enabled ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+        }
+
+        void OnStartRun()
+        {
+            if (_enteredSlot < 0)
+                return;
+            _bridge.StartRun(_enteredSlot);
+            RefreshEnteredPanel();
+        }
+
+        void OnLootTick()
+        {
+            if (_enteredSlot < 0)
+                return;
+            _bridge.LootTick(_enteredSlot);
+            RefreshEnteredPanel();
+        }
+
+        void OnGiveUp()
+        {
+            if (_enteredSlot < 0)
+                return;
+            _bridge.GiveUp(_enteredSlot);
+            RefreshEnteredPanel();
+        }
+
+        void OnDie()
+        {
+            if (_enteredSlot < 0)
+                return;
+            _bridge.Die(_enteredSlot);
+            RefreshEnteredPanel();
         }
 
         void OnSlotConfirmed(int index)

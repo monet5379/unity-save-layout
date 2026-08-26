@@ -44,9 +44,9 @@ namespace SaveLayout.Demo
 
         public void SetData(ProfileData profile)
         {
-            _empty = DemoProfileStub.IsEmpty(profile);
+            _empty = DemoProfilePayload.IsEmpty(profile);
             if (_body != null)
-                _body.text = DemoProfileStub.FormatSummary(profile);
+                _body.text = DemoProfilePayload.FormatSummary(profile);
             if (_number != null)
                 _number.text = $"{_index + 1}.";
             if (_deleteButton != null)

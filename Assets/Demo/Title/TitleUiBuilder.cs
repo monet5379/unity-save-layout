@@ -31,6 +31,15 @@ namespace SaveLayout.Demo
             public Text ConfirmNoLabel;
             public GameObject EnteredRoot;
             public Text EnteredLabel;
+            public Text EnteredDetail;
+            public Button EnteredStartRun;
+            public Text EnteredStartRunLabel;
+            public Button EnteredLoot;
+            public Text EnteredLootLabel;
+            public Button EnteredGiveUp;
+            public Text EnteredGiveUpLabel;
+            public Button EnteredDie;
+            public Text EnteredDieLabel;
             public Button EnteredBack;
             public Text EnteredBackLabel;
         }
@@ -112,9 +121,19 @@ namespace SaveLayout.Demo
             StretchFull(enteredRoot.GetComponent<RectTransform>());
             enteredRoot.SetActive(false);
             var enteredLabel = CreateText(enteredRoot.transform, "EnteredLabel", 40, TextAnchor.MiddleCenter);
-            SetAnchored(enteredLabel.rectTransform, new Vector2(0.5f, 0.55f), new Vector2(800, 60));
+            SetAnchored(enteredLabel.rectTransform, new Vector2(0.5f, 0.82f), new Vector2(800, 60));
+            var enteredDetail = CreateText(enteredRoot.transform, "EnteredDetail", 20, TextAnchor.UpperCenter);
+            SetAnchored(enteredDetail.rectTransform, new Vector2(0.5f, 0.58f), new Vector2(900, 220));
+            enteredDetail.horizontalOverflow = HorizontalWrapMode.Wrap;
+            enteredDetail.verticalOverflow = VerticalWrapMode.Overflow;
+
+            var startRunGo = CreateSolidButton(enteredRoot.transform, "StartRun", new Vector2(0.2f, 0.28f), out var startRunLabel, new Vector2(200, 44));
+            var lootGo = CreateSolidButton(enteredRoot.transform, "Loot", new Vector2(0.4f, 0.28f), out var lootLabel, new Vector2(200, 44));
+            var giveUpGo = CreateSolidButton(enteredRoot.transform, "GiveUp", new Vector2(0.6f, 0.28f), out var giveUpLabel, new Vector2(200, 44));
+            var dieGo = CreateSolidButton(enteredRoot.transform, "Die", new Vector2(0.8f, 0.28f), out var dieLabel, new Vector2(200, 44));
+
             var enteredBackLabel = CreateText(enteredRoot.transform, "EnteredBackLabel", 28, TextAnchor.MiddleCenter);
-            SetAnchored(enteredBackLabel.rectTransform, new Vector2(0.5f, 0.35f), new Vector2(500, 48));
+            SetAnchored(enteredBackLabel.rectTransform, new Vector2(0.5f, 0.12f), new Vector2(500, 48));
             var enteredBackBtn = CreateInvisibleButton(enteredBackLabel.gameObject);
 
             return new BuiltUi
@@ -131,6 +150,15 @@ namespace SaveLayout.Demo
                 ConfirmNoLabel = noLabel,
                 EnteredRoot = enteredRoot,
                 EnteredLabel = enteredLabel,
+                EnteredDetail = enteredDetail,
+                EnteredStartRun = startRunGo.GetComponent<Button>(),
+                EnteredStartRunLabel = startRunLabel,
+                EnteredLoot = lootGo.GetComponent<Button>(),
+                EnteredLootLabel = lootLabel,
+                EnteredGiveUp = giveUpGo.GetComponent<Button>(),
+                EnteredGiveUpLabel = giveUpLabel,
+                EnteredDie = dieGo.GetComponent<Button>(),
+                EnteredDieLabel = dieLabel,
                 EnteredBack = enteredBackBtn,
                 EnteredBackLabel = enteredBackLabel
             };
@@ -208,9 +236,7 @@ namespace SaveLayout.Demo
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (text.font == null)
-                text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = OsOrBuiltinFont.Resolve();
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = Color.white;
