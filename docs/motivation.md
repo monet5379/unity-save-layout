@@ -1,0 +1,34 @@
+# 왜 Save Layout인가
+
+이 저장소는 **프로필 세이브의 디스크 레이아웃 계약**을 작게 남겨 둔 유틸이에요. 설치·불변조건은 [README](../README.md)가 정본이고, 이 문서는 **왜 이렇게 쪼개 두었는지**만 적어요.
+
+## 대상 / 대상이 아닌 것
+
+| 대상 | 대상이 아닌 것 |
+|------|----------------|
+| Meta + 슬롯당 Profile Main 1 | 타이틀 전체 `GameData`·밸런스 파이프라인 |
+| 슬롯 실패 격리·AtomicWrite | 옛 세이브 포맷 이관 도구 |
+| 복사 설치용 Runtime/Editor | 출시 타이틀 전용 도메인 스키마 |
+
+## 남기고 싶었던 것
+
+출시 타이틀을 만들며 세이브가 **한 파일 허브**에 몰리거나, 슬롯 실패가 전체를 오염시키기 쉬운 구조를 여러 번 만났어요. 그 경험에서 반복해서 쓰고 싶었던 건 게임플레이가 아니라 아래 계약이에요.
+
+- **슬롯당 Main 하나** — 저장·실패·삭제의 단위가 분명해요.
+- **공유 Meta** — 선택 슬롯 등이 세이브 세트와 함께 움직여요.
+- **실패는 그 슬롯만** — 손상·빈 파일은 로컬 `Backup/`으로 치우고 해당 슬롯만 null로 둬요.
+- **Payload는 껍데기** — 타이틀 전용 필드는 JSON 객체로 게임이 소유해요.
+
+이 패키지는 그 계약을 코드로 고정해요. 이전 타이틀의 단점을 “마이그레이션 코드로 증명”하지는 않아요.
+
+## 의도적으로 두지 않은 것
+
+- **레거시 허브 → 현 레이아웃 변환** — 이관은 타이틀·툴링 몫이에요. 레이아웃 패키지 범위 밖이에요.
+- **Payload 스키마 마이그레이션** — 필드 rename·remap은 게임이 `schemaVersion` 등으로 처리해요.
+- **자동 저장 전용 레인** — 필요하면 수동 슬롯과 겹치지 않는 인덱스를 게임이 추가해요.
+
+## 관련 링크
+
+- [Save Layout (사이트)](https://monet5379.github.io/projects/save-layout/)
+- [Blade Assault](https://monet5379.github.io/projects/blade-assault/) · [Dragon is Dead](https://monet5379.github.io/projects/dragon-is-dead/)
+- [GameDataManager](https://github.com/monet5379/GameDataManager) — 같은 문제 의식의 선행 스케치

@@ -1,0 +1,19 @@
+{
+    "name": "SaveLayout.Demo",
+    "rootNamespace": "SaveLayout.Demo",
+    "references": [
+        "SaveLayout.Runtime",
+        "Unity.Nuget.Newtonsoft-Json",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
