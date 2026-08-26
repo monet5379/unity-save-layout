@@ -186,7 +186,7 @@ namespace SaveLayout.Demo
                     api.SetProfilePayload(
                         idx,
                         DemoPayloadCodec.ToJObject(
-                            DemoProfilePayload.CreateSample($"Slot{idx}", Random.Range(1, 99))));
+                            DemoProfilePayload.CreateSample($"Slot{idx}", UnityEngine.Random.Range(1, 99))));
                     SetStatusKey("demo.status.selected_slot", idx);
                 }
             }
