@@ -1,6 +1,6 @@
 # 왜 Save Layout인가
 
-이 저장소는 **프로필 세이브의 디스크 레이아웃 계약**을 작게 남겨 둔 유틸이에요. 설치·불변조건은 [README](../README.md) / [README.ko.md](../README.ko.md)가 정본이고, 이 문서는 **왜 이렇게 쪼개 두었는지**만 적어요.
+이 저장소는 **프로필 세이브의 디스크 레이아웃 계약**을 작게 남겨 둔 유틸이에요. 설치·불변조건은 [README](../README.md)가 정본이고, 이 문서는 **왜 이렇게 쪼개 두었는지**만 적어요.
 
 ## 대상 / 대상이 아닌 것
 
@@ -32,7 +32,7 @@
 | 진행 보호 오토 | Side를 갱신하고 `valid` 유지, 복구 UI는 타이틀 |
 | 쓰지 않음 | Side API를 호출하지 않으면 파일이 없어도 됨 |
 
-API·레이아웃 정본은 [README.ko.md](../README.ko.md) Side 절이에요. Demo Title에는 Side를 슬롯 UI로 올리지 않아요.
+API·레이아웃 정본은 [README.md](../README.md) Side 절이에요. Demo Title에는 Side를 슬롯 UI로 올리지 않아요.
 
 ## 의도적으로 두지 않은 것
 

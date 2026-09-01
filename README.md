@@ -1,61 +1,59 @@
 # Save Layout
 
-**English** | [한국어](README.ko.md)
+Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개**, 슬롯당 선택적 **Side** 레인, 공유 **Meta**, 슬롯 단위 실패 격리를 `Application.persistentDataPath` 아래 Plain JSON으로 다뤄요.
 
-A Unity profile save layout: **one Main file per slot**, optional **Side** companion per slot, shared **Meta**, and per-slot failure isolation as plain JSON under `Application.persistentDataPath`.
+**포함**
 
-**Includes**
+- **Runtime** — Meta + Profile0..N 저장/로드, 슬롯당 **Side** 레인(경로·원자 기록·Invalidate/Clear), Main 쿨다운·pending, AtomicWrite, 손상·빈 파일 시 슬롯 백업, `ClearProfileSlot`(의도적 삭제 — Side도 함께 삭제, 실패 백업 경로 없음)
+- **Editor** — Runtime API만 호출하는 창·메뉴
+- **Demo** (선택) — 호스트 부트, Title → 슬롯 선택 uGUI, Side 포함 F1 시나리오 주입 (놀이터, 출시 세이브 스키마 아님)
 
-- **Runtime** — Meta + Profile0..N save/load, per-slot **Side** lane (path, atomic write, invalidate/clear), cooldown·pending for Main, AtomicWrite, slot backup on corrupt/empty files, `ClearProfileSlot` (intentional delete — clears Side too; no failure-backup path)
-- **Editor** — window and menus that only call the Runtime API
-- **Demo** (optional) — host boot, Title → slot-select uGUI, F1 scenario inject including Side (playground, not a shipping save schema)
+게임에 넣을 패키지는 **`Assets/SaveLayout`**만 복사해요. `Assets/Demo`는 참고용이에요.
 
-Copy only **`Assets/SaveLayout`** into a game. `Assets/Demo` is reference-only.
+![레이아웃 — Main · Side · Meta](docs/images/layout.ko.png)
 
-![Layout — Main · Side · Meta](docs/images/layout.png)
+정본: [`docs/diagrams/layout.ko.mmd`](docs/diagrams/layout.ko.mmd)
 
-Source: [`docs/diagrams/layout.mmd`](docs/diagrams/layout.mmd)
+![Side 레인 ≠ Backup/](docs/images/side-lane.ko.png)
 
-![Side lane ≠ Backup/](docs/images/side-lane.png)
+정본: [`docs/diagrams/side-lane.ko.mmd`](docs/diagrams/side-lane.ko.mmd)
 
-Source: [`docs/diagrams/side-lane.mmd`](docs/diagrams/side-lane.mmd)
+## 설치
 
-## Install
+`unity-save-layout/Assets/SaveLayout`를 프로젝트 `Assets/`로 통째 복사해요 (Runtime/Editor asmdef가 있으면 유지).
 
-Copy `unity-save-layout/Assets/SaveLayout` into your project `Assets/` (keep Runtime/Editor asmdefs if present).
+이 저장소 Unity 프로젝트에는 `Assets/SaveLayout`과 놀이터 `Assets/Demo`를 둬요. **Demo는 설치 대상이 아니에요.**
 
-This repo’s Unity project keeps `Assets/SaveLayout` and playground `Assets/Demo`. **Demo is not part of the install.**
+직렬화는 **Newtonsoft.Json**을 사용해요.
 
-Serialization uses **Newtonsoft.Json**.
+## 불변조건
 
-## Invariants
+- **슬롯당 Main 1** — `{Product}_Profile{N}`. 패키지에 `runs/` 폴더 정본은 없어요. 런 vs 영구는 **Side** 또는 게임 소유 필드·파일로 확장해요.
+- **Main ≠ Side** — `Save` / flush는 **Profile Main + Meta만**. Side는 `SaveSide` / `InvalidateSide` / `ClearSide`. 한 호출이 둘을 같이 덮지 않아요.
+- **Side는 슬롯에 종속** — `{Product}_Profile{N}_Side`. `ClearProfileSlot(N)`은 N의 Main과 Side를 함께 지워요.
+- **valid는 레이아웃 힌트** — `InvalidateSide`는 파일을 남기고 `valid=false`. 강제 종료·Quit 정책은 타이틀 몫이에요.
+- **공유 Meta** — `{Product}_Meta`에 `SelectedProfileIndex`(및 Meta 시퀀스). 세이브 세트와 함께 가려면 마지막 슬롯을 `PlayerPrefs`에만 두지 마세요.
+- **허브 디스크 정본은 Meta + Profile** — `LoadWithRecovery`는 Main만 조립해요. Side는 `TryGetSide`로 읽어요.
+- **저장은 선택 슬롯 Main** — 그 호출에서 다른 슬롯 Main을 다시 쓰지 않아요.
+- **슬롯 격리** — Profile N 또는 Side N 손상·빈 파일 → 해당 파일만 백업(로컬) 후 없음/null. 다른 슬롯 유지.
+- **pending은 틱 필요** — Main `Save`가 pending만 켤 수 있어요. 호스트에서 `ProcessPendingSave`를 호출하세요. Side 쓰기는 즉시(Main 쿨다운과 무관).
+- **세이브 Json ≠ 밸런스 Json** — 테이블/Facade 파이프라인이 아니에요.
+- **Backup / temp는 로컬** — `Backup/`이나 기록 중 temp를 클라우드 정본으로 등록하지 마세요. Side를 클라우드에 넣을지는 타이틀(권장: Main 우선).
 
-- **One Main per slot** — `{Product}_Profile{N}`. This package has no canonical `runs/` folder. Run vs permanent progress can use **Side** or title-owned fields/files.
-- **Main ≠ Side** — `Save` / flush write **Profile Main + Meta only**. Side uses `SaveSide` / `InvalidateSide` / `ClearSide`. One call never rewrites both.
-- **Side is slot-bound** — `{Product}_Profile{N}_Side`. `ClearProfileSlot(N)` deletes Main and Side for N.
-- **valid is a layout hint** — `InvalidateSide` keeps the file but marks `valid=false`. Crash/quit policy is title-owned.
-- **Shared Meta** — `{Product}_Meta` holds `SelectedProfileIndex` (and Meta sequence). If the last slot must travel with the save set, do not keep it in `PlayerPrefs` alone.
-- **Disk truth for the hub is Meta + Profile** — `LoadWithRecovery` assembles Main only. Read Side via `TryGetSide`.
-- **Save writes the selected slot Main** — that call does not rewrite other slot Mains.
-- **Slot isolation** — corrupt/empty Profile N or Side N → backup that file (local) then treat as missing/null. Other slots stay.
-- **Pending needs a tick** — Main `Save` may only set pending. Call `ProcessPendingSave` from the host update. Side writes are immediate (no Main cooldown).
-- **Save JSON ≠ balance JSON** — not a table/Facade pipeline.
-- **Backup / temp are local** — do not register `Backup/` or write-time temps as cloud truth. Whether Side joins cloud sync is title-owned (default advice: Main first).
+## 이 패키지가 아닌 것
 
-## Out of scope
+- 게임플레이·전투·스테이지
+- **`runs/` 트리** 또는 Side를 넘는 런 전용 제품 API
+- 레거시·타 포맷 세이브 **이관/마이그레이션**
+- 타이머 오토세이브·Continue UI·장르 규칙(세션 Invalidate vs valid 유지 오토) — 타이틀 소유; 아래 Side 레시피 참고
+- Excel/표 → Json·SO **고정 정의 Facade** (별도 OSS)
+- Profile Rot, AES, Steam Cloud merge·충돌 UI (레이아웃은 Cloud에 올리기 쉽게; 동기화는 타이틀)
+- 환경 설정 — `PlayerPrefs` 또는 게임 소유 settings 파일
+- Payload(타이틀 스키마) **필드 마이그레이션** — 게임이 소유
 
-- Gameplay, combat, or stages
-- **Separate `runs/` tree** or delete-run-only product API beyond Side
-- Legacy / other-format save **migration**
-- Timer autosave, Continue UI, or genre rules (session invalidate vs keep-valid autosave) — title-owned; see Side lane recipes below
-- Excel/sheet → Json·SO **fixed-definition Facade** (separate OSS)
-- Profile Rot, AES, Steam Cloud merge·conflict UI (layout is cloud-friendly; sync belongs to the title)
-- Settings — `PlayerPrefs` or a game-owned settings file
-- Payload (title schema) **field migration** — owned by the game
+## 레이아웃
 
-## Layout
-
-Default (Dev builds insert `_Dev` before `.json`):
+기본 (Dev 빌드는 `.json` 앞 `_Dev`):
 
 ```text
 {persistentDataPath}/
@@ -66,92 +64,90 @@ Default (Dev builds insert `_Dev` before `.json`):
   {Product}_Profile1_Side[_Dev].json
   {Product}_Profile2[_Dev].json
   {Product}_Profile2_Side[_Dev].json
-  Backup/                    # local recovery only
+  Backup/                    # 로컬 복구 전용
     {timestamp}_Profile{N}...
     {timestamp}_Profile{N}_Side...
 ```
 
-| Axis | Choice |
+| 축 | 선택 |
 |----|------|
-| Disk | Meta + Profile0..N Main + optional Side per slot |
-| Save Main | cooldown + pending → selected Profile Main → Meta |
-| Save Side | immediate `SaveSide` / `InvalidateSide` / `ClearSide` |
-| Load | Meta + Profile0..N → assemble hub (default hub if no Meta/Profile). Side via `TryGetSide` |
-| Fail | timestamp backup for that Main or Side only |
-| Observe | Title UI / F1 / editor: slot select, Side diagnostics, scenario inject |
+| 디스크 | Meta + Profile0..N Main + 슬롯당 선택적 Side |
+| Main 저장 | 쿨다운 + pending → 선택 Profile Main → Meta |
+| Side 저장 | 즉시 `SaveSide` / `InvalidateSide` / `ClearSide` |
+| 로드 | Meta + Profile0..N → 허브 조립 (Meta/Profile 없으면 기본 허브). Side는 `TryGetSide` |
+| 실패 | 해당 Main 또는 Side만 타임스탬프 백업 |
+| 관측 | Title UI / F1 / 에디터: 슬롯·Side 진단, 시나리오 주입 |
 
 ```text
 Save Main:  Selected Profile → Profile Main → Meta
 Save Side:  SaveSide(N) → Profile N Side (valid=true)
 Load:       Meta + Profile0..N → Assemble hub
-            (no Meta/Profile → default hub; Side alone does not count)
-Fail:       bad Profile/Side N → backup N → missing/null for that file
+            (Meta/Profile 없음 → default hub; Side만으로는 레이아웃 존재로 보지 않음)
+Fail:       bad Profile/Side N → backup N → 해당 파일 없음/null
 ```
 
-## Side lane
+## Side 레인
 
-Per-slot companion file. Payload schema is title-owned (`SideData`: `schemaVersion`, `valid`, `payload`).
+슬롯당 옆 파일이에요. Payload 스키마는 타이틀 소유 (`SideData`: `schemaVersion`, `valid`, `payload`).
 
 ```csharp
 api.SaveSide(slotIndex, payload);          // valid=true
-api.TryGetSide(slotIndex, out var side);   // OK JSON → true; check side.Valid
+api.TryGetSide(slotIndex, out var side);   // OK JSON이면 true; side.Valid 확인
 api.IsSideValid(slotIndex);
-api.InvalidateSide(slotIndex);             // keep file, valid=false
-api.ClearSide(slotIndex);                  // delete file
+api.InvalidateSide(slotIndex);             // 파일 유지, valid=false
+api.ClearSide(slotIndex);                  // 파일 삭제
 ```
 
-**Title recipes (not enforced by Runtime)**
+**타이틀 레시피 (Runtime이 강제하지 않음)**
 
-- **Session** — `SaveSide` at safe points; on Give Up / unclean exit `InvalidateSide` (or `ClearSide`); Continue uses Side only when `IsSideValid`.
-- **Autosave** — keep `valid=true`; Continue defaults to Main; optional title recovery from Side. Do not auto-invalidate on crash unless the title chooses to.
-- Demo Title UI does not list Side as a profile card; use F1 to exercise the lane.
+- **Session** — 안전 지점에서 `SaveSide`; Give Up·비정상 종료 시 `InvalidateSide`(또는 `ClearSide`); Continue는 `IsSideValid`일 때만 Side.
+- **Autosave** — `valid=true` 유지; Continue 기본은 Main; 복구는 타이틀 선택. 크래시 때 자동 Invalidate는 타이틀이 원할 때만.
+- Demo Title UI는 Side를 프로필 카드로 올리지 않아요. 레인은 F1로 확인해요.
 
-## Failure scenarios
+## 실패 시나리오
 
-Reproduce first (Demo F1 / Dev tools):
+우선 재현하세요 (Demo F1 / Dev 툴):
 
-1. **Empty profile / corrupt JSON** — that slot Main only becomes null; others stay
-2. **Meta only** — fix selected index, then boot with empty/partial profiles
-3. **Nothing on disk** — create default hub
-4. **Corrupt / empty Side** — that Side backed up and cleared; Main for the slot stays
-5. **Invalidate Side** — Main unchanged; `IsSideValid` false
+1. **프로필 비어 있음 / JSON 손상** — 해당 슬롯 Main만 null, 나머지 유지
+2. **Meta만 있음** — 선택 인덱스 보정 후 빈/부분 프로필로 기동
+3. **전부 없음** — 기본 허브 생성
+4. **손상·빈 Side** — 해당 Side만 백업 후 제거, 슬롯 Main 유지
+5. **Invalidate Side** — Main 유지, `IsSideValid` false
 
-Keep one backup policy for empty and corrupt (recommended: timestamp backup then missing for both).
+빈 파일과 JSON 손상의 백업 정책은 **하나로** 두세요 (권장: 둘 다 타임스탬프 백업 후 없음).
 
-## Demo (optional)
+## Demo (선택)
 
-Playground only — not a full title `GameData` / profile schema. Lives under `Assets/Demo`, not inside `Assets/SaveLayout`.
+놀이터 전용이에요. 타이틀 `GameData` / 프로필 스키마 전체가 아니에요. `Assets/Demo`에 두며 `Assets/SaveLayout`에는 넣지 않아요.
 
 **Play Mode**
 
-1. Enter Play — `DemoHost` boots (`LoadWithRecovery`), Title uGUI is created at runtime
-2. **Title** — start game / quit (keyboard, pad, mouse)
-3. **Profile select** — three slot cards (empty = new game, occupied = stub summary); confirm delete then `ClearProfileSlot` (clears Side too)
-4. **Entered stub** — selected slot index + Main payload summary (name, level, gold, plays, highest stage) + Side line if present; return to title (no gameplay scene load)
-5. **F1** — save/load, Side save/invalidate/clear/corrupt inject, scenarios 1–3, diagnostics (side panel; F1 toggles)
-6. Editor: **Tools → Save Layout** — open/delete Meta·Profile·Side paths (Release vs Dev)
+1. Play 진입 — `DemoHost` 부트(`LoadWithRecovery`), Title uGUI 런타임 생성
+2. **Title** — 게임 시작 / 게임 종료 (키보드·패드·마우스)
+3. **프로필 선택** — 슬롯 카드 3개 (빈 슬롯 = 새 게임, 점유 = stub 요약); 삭제 확인 후 `ClearProfileSlot` (Side도 삭제)
+4. **Entered stub** — 선택 슬롯 인덱스 + Main 요약(이름, 레벨, 골드, 플레이, 최고 스테이지) + Side 한 줄; 타이틀로 복귀 (게임플레이 씬 로드 없음)
+5. **F1** — 저장/로드, Side 저장·무효·삭제·손상 주입, 시나리오 1–3, 진단 (사이드 패널; F1 토글)
+6. 에디터: **Tools → Save Layout** — Meta·Profile·Side 경로 열기/삭제 (Release vs Dev)
 
-Title scripts: `Assets/Demo/Title/` (`TitleFlow`, views, `TitleUiBuilder`). Demo payload: `DemoSaveConfig` + typed `DemoProfilePayload` (Main) / `DemoSidePayload` (session) + `DemoPayloadCodec` (shell `JObject` boundary). UI copy: `SaveLayoutStrings` (English) + optional `SaveLayoutStrings.Ko.cs` — delete that file and the Korean branch in `Get` if unused.
+Title 스크립트: `Assets/Demo/Title/` (`TitleFlow`, 뷰, `TitleUiBuilder`). 데모 페이로드: `DemoSaveConfig` + typed `DemoProfilePayload`(Main) / `DemoSidePayload`(세션) + `DemoPayloadCodec`(셸 `JObject` 경계). UI 문구: `SaveLayoutStrings`(영어) + 선택 `SaveLayoutStrings.Ko.cs` — 불필요하면 해당 파일과 `Get`의 Korean 분기를 삭제.
 
-## Demo payload (playground)
+## 데모 페이로드 (놀이터)
 
-Package shells (`ProfileData` / `SideData`) keep `JObject` payloads; Demo code uses typed models only. Keys/defaults: `Assets/Demo/DemoSaveConfig.cs`.
+패키지 셸(`ProfileData` / `SideData`)은 `JObject` payload를 유지하고, Demo 코드는 typed 모델만 다룹니다. 키·기본값: `Assets/Demo/DemoSaveConfig.cs`.
 
-| Disk | Demo payload |
+| 디스크 | 데모 페이로드 |
 |------|----------------|
-| Meta | Package fields only (`selectedProfileIndex`, `metaSequence`) |
-| Profile Main | Hub progress: `displayName`, `character`, `currency`, `progress`, `stats`, `loadout`, … |
-| Side | Session/run: `runId`, `stage`, `runtime`, `timer` — layout `valid` stays on `SideData` |
+| Meta | 패키지 필드만 (`selectedProfileIndex`, `metaSequence`) |
+| Profile Main | 허브 진행: `displayName`, `character`, `currency`, `progress`, `stats`, `loadout`, … |
+| Side | 세션/런: `runId`, `stage`, `runtime`, `timer` — 레이아웃 `valid`는 `SideData` |
 
-Factories: `DemoProfilePayload.CreateNew` / `CreateSample`, `DemoSidePayload.CreateSession` / `CreateSample`. Round-trip: `DemoPayloadCodec`. Entered session buttons (Hades-style): Start Run → Loot +100 → Give Up / Die (both bank `goldInRun` into Main gold and `ClearSide`; Die also bumps `deathCount`). Not a shipping `GameData` schema.
+팩토리: `DemoProfilePayload.CreateNew` / `CreateSample`, `DemoSidePayload.CreateSession` / `CreateSample`. 왕복: `DemoPayloadCodec`. Entered 세션 버튼(하데스식): Start Run → Loot +100 → Give Up / Die(둘 다 `goldInRun`을 Main gold에 합산 후 `ClearSide`; Die는 `deathCount`도 증가). 출시 `GameData` 스키마 아님.
 
-## Related
+## 관련
 
-- [Save Layout (site)](https://monet5379.github.io/projects/save-layout/) — portfolio case study (Korean)
-- [Why this exists](docs/motivation.md) (Korean)
+- [Save Layout (사이트)](https://monet5379.github.io/projects/save-layout/) — 포트폴리오 케이스 스터디
+- [왜 만들었는지](docs/motivation.md)
 
-## License
+## 라이선스
 
 [MIT](LICENSE)
-
-English prose may be AI-assisted. If wording conflicts, prefer the [Korean README](README.ko.md) or the code.
