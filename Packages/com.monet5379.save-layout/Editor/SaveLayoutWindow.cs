@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -12,6 +13,12 @@ namespace SaveLayout.Editor
         string _statusKey = string.Empty;
         object[] _statusArgs;
         SaveLayoutApi _api;
+
+        static readonly SaveLayoutLang[] LanguageOptions =
+        {
+            SaveLayoutLang.English,
+            SaveLayoutLang.Korean
+        };
 
         [MenuItem("Tools/Save Layout", false, 0)]
         public static void Open()
@@ -65,11 +72,34 @@ namespace SaveLayout.Editor
             _api.Configure(_productName, SaveLayoutConfig.DefaultSlotCount, _cooldown);
         }
 
+        void DrawLanguagePopup()
+        {
+            var labels = new[]
+            {
+                SaveLayoutLocale.T("editor.lang.english"),
+                SaveLayoutLocale.T("editor.lang.korean")
+            };
+            var currentIndex = Array.IndexOf(LanguageOptions, SaveLayoutLocale.Current);
+            if (currentIndex < 0)
+                currentIndex = 0;
+
+            EditorGUI.BeginChangeCheck();
+            var nextIndex = EditorGUILayout.Popup(
+                SaveLayoutLocale.T("editor.language"),
+                currentIndex,
+                labels);
+            if (EditorGUI.EndChangeCheck() && nextIndex >= 0 && nextIndex < LanguageOptions.Length)
+                SaveLayoutLocale.SetLanguage(LanguageOptions[nextIndex]);
+        }
+
         void OnGUI()
         {
             EnsureApi();
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
+            DrawLanguagePopup();
+
+            EditorGUILayout.Space(8);
             EditorGUILayout.LabelField(SaveLayoutLocale.T("editor.config"), EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
             _productName = EditorGUILayout.TextField(SaveLayoutLocale.T("editor.product_name"), _productName);
@@ -154,7 +184,7 @@ namespace SaveLayout.Editor
                 var hub = _api.LoadWithRecovery();
                 var report = _api.Diagnose();
                 SetStatus("editor.hub_selected", hub.SelectedIndex, report.Summary);
-                Debug.Log($"[SaveLayout Editor] {ResolveStatus()}");
+                Debug.Log($"{SaveLayoutLocale.T("log.editor_prefix")} {ResolveStatus()}");
             }
 
             var status = ResolveStatus();

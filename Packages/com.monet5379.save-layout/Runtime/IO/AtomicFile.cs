@@ -37,7 +37,7 @@ namespace SaveLayout
                             try { File.Delete(backupTemp); }
                             catch (Exception e)
                             {
-                                Debug.LogWarning($"[SaveLayout] Failed to delete replace backup temp: {e.Message}");
+                                Debug.LogWarning(SaveLayoutLocale.T("log.atomic_delete_temp_failed", e.Message));
                             }
                         }
                     }

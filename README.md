@@ -8,7 +8,7 @@ Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개
 - **Editor** — Runtime API만 호출하는 창·메뉴
 - **Demo** (선택) — 호스트 부트, Title → 슬롯 선택 uGUI, Side 포함 F1 시나리오 주입 (놀이터, 출시 세이브 스키마 아님)
 
-게임에 넣을 패키지는 **`Assets/SaveLayout`**만 복사해요. `Assets/Demo`는 참고용이에요.
+게임에 넣을 단위는 UPM 패키지 **`com.monet5379.save-layout`**이에요. `Assets/Demo`는 참고용 놀이터로, 설치 대상이 아니에요.
 
 ![레이아웃 — Main · Side · Meta](docs/images/layout.ko.png)
 
@@ -20,11 +20,34 @@ Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개
 
 ## 설치
 
-`unity-save-layout/Assets/SaveLayout`를 프로젝트 `Assets/`로 통째 복사해요 (Runtime/Editor asmdef가 있으면 유지).
+### Git URL (권장)
 
-이 저장소 Unity 프로젝트에는 `Assets/SaveLayout`과 놀이터 `Assets/Demo`를 둬요. **Demo는 설치 대상이 아니에요.**
+Package Manager → **+ → Install package from git URL**:
 
-직렬화는 **Newtonsoft.Json**을 사용해요.
+```text
+https://github.com/monet5379/unity-save-layout.git?path=/Packages/com.monet5379.save-layout#main
+```
+
+`#v0.1.0` 같은 태그 pin은 GitHub에 해당 태그를 push한 뒤에만 동작해요. 릴리스 전에는 `#main` 또는 커밋 SHA를 쓰세요. 태그가 생기면 예:
+
+```text
+https://github.com/monet5379/unity-save-layout.git?path=/Packages/com.monet5379.save-layout#v0.1.0
+```
+
+### 로컬 임베디드
+
+`Packages/com.monet5379.save-layout` 폴더를 소비 프로젝트 `Packages/` 아래에 두면 Package Manager **In Project**에 **Save Layout**으로 표시돼요.
+
+패키지 README·CHANGELOG: [`Packages/com.monet5379.save-layout/README.md`](Packages/com.monet5379.save-layout/README.md).
+
+> [!NOTE]
+> **이 repo에서 확인 (선택)**
+>
+> - 개발용 repo는 `Packages/manifest.json`의 `file:com.monet5379.save-layout`로 패키지를 임베디드하고, 놀이터는 **`Assets/Demo`만** 둬요. Package Manager **Samples Import**는 없어요.
+> - Unity **6000.3**으로 repo 루트를 연다 → `Assets/Scenes/SampleScene` Play → Title / **F1** / **Tools → Save Layout**으로 동작을 확인해요.
+> - 게임 코드가 **자체 asmdef** 안에 있으면 **`SaveLayout.Runtime`**을 참조해야 해요 (Demo는 패키지 Runtime asmdef GUID 참조).
+
+직렬화는 **Newtonsoft.Json**을 사용해요. `package.json`이 `com.unity.nuget.newtonsoft-json` **3.2.2**를 의존하므로 Package Manager가 자동으로 가져와요.
 
 ## 불변조건
 
@@ -118,7 +141,7 @@ api.ClearSide(slotIndex);                  // 파일 삭제
 
 ## Demo (선택)
 
-놀이터 전용이에요. 타이틀 `GameData` / 프로필 스키마 전체가 아니에요. `Assets/Demo`에 두며 `Assets/SaveLayout`에는 넣지 않아요.
+놀이터 전용이에요. 타이틀 `GameData` / 프로필 스키마 전체가 아니에요. `Assets/Demo`에만 두며 UPM 패키지·설치 대상에는 넣지 않아요.
 
 **Play Mode**
 

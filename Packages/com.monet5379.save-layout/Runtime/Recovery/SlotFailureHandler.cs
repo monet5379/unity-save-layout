@@ -12,14 +12,17 @@ namespace SaveLayout
         /// </summary>
         public static ProfileData HandleBadProfile(int slotIndex, string path, string reason)
         {
-            Debug.LogWarning($"[SaveLayout] Profile {slotIndex} {reason}; backing up and nulling slot.");
+            Debug.LogWarning(SaveLayoutLocale.T(
+                "log.profile_bad",
+                slotIndex,
+                SaveLayoutLocale.FormatFailureReason(reason)));
             try
             {
                 BackupStore.BackupProfile(slotIndex, path);
             }
             catch (Exception e)
             {
-                Debug.LogError($"[SaveLayout] Backup failed for profile {slotIndex}: {e.Message}");
+                Debug.LogError(SaveLayoutLocale.T("log.profile_backup_failed", slotIndex, e.Message));
                 AtomicFile.DeleteIfExists(path);
             }
 
@@ -69,14 +72,17 @@ namespace SaveLayout
         /// </summary>
         public static SideData HandleBadSide(int slotIndex, string path, string reason)
         {
-            Debug.LogWarning($"[SaveLayout] Side {slotIndex} {reason}; backing up and clearing side.");
+            Debug.LogWarning(SaveLayoutLocale.T(
+                "log.side_bad",
+                slotIndex,
+                SaveLayoutLocale.FormatFailureReason(reason)));
             try
             {
                 BackupStore.BackupSide(slotIndex, path);
             }
             catch (Exception e)
             {
-                Debug.LogError($"[SaveLayout] Backup failed for side {slotIndex}: {e.Message}");
+                Debug.LogError(SaveLayoutLocale.T("log.side_backup_failed", slotIndex, e.Message));
                 AtomicFile.DeleteIfExists(path);
             }
 

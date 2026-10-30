@@ -31,7 +31,7 @@ namespace SaveLayout
 
             if (SlotFailureHandler.IsEmptyFile(path))
             {
-                Debug.LogWarning("[SaveLayout] Meta file empty; rewriting defaults (profiles untouched).");
+                Debug.LogWarning(SaveLayoutLocale.T("log.meta_empty"));
                 return RewriteDefaultMeta(path);
             }
 
@@ -41,7 +41,7 @@ namespace SaveLayout
                 var meta = JsonConvert.DeserializeObject<MetaData>(json);
                 if (meta == null)
                 {
-                    Debug.LogWarning("[SaveLayout] Meta deserialize null; rewriting defaults.");
+                    Debug.LogWarning(SaveLayoutLocale.T("log.meta_null_deserialize"));
                     return RewriteDefaultMeta(path);
                 }
 
@@ -49,7 +49,7 @@ namespace SaveLayout
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[SaveLayout] Meta corrupt ({e.Message}); rewriting defaults.");
+                Debug.LogWarning(SaveLayoutLocale.T("log.meta_corrupt", e.Message));
                 return RewriteDefaultMeta(path);
             }
         }
@@ -64,7 +64,7 @@ namespace SaveLayout
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[SaveLayout] Failed to rewrite Meta defaults: {e.Message}");
+                Debug.LogWarning(SaveLayoutLocale.T("log.meta_rewrite_failed", e.Message));
             }
 
             return meta;

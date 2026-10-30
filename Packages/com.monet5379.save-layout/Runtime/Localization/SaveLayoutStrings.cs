@@ -19,6 +19,9 @@ namespace SaveLayout
 
             // Editor window
             { "editor.window_title", "Save Layout" },
+            { "editor.language", "Language" },
+            { "editor.lang.english", "English" },
+            { "editor.lang.korean", "Korean" },
             { "editor.config", "Config" },
             { "editor.product_name", "Product Name" },
             { "editor.cooldown", "Save Cooldown (s)" },
@@ -40,6 +43,40 @@ namespace SaveLayout
             { "editor.canonical_deleted", "Canonical files deleted." },
             { "editor.canonical_backup_deleted", "Canonical + Backup deleted." },
             { "editor.hub_selected", "Hub selected={0}\n{1}" },
+
+            // Runtime logs
+            { "log.no_disk_data", "[SaveLayout] No disk data; created default hub." },
+            { "log.meta_empty", "[SaveLayout] Meta file empty; rewriting defaults (profiles untouched)." },
+            { "log.meta_null_deserialize", "[SaveLayout] Meta deserialize null; rewriting defaults." },
+            { "log.meta_corrupt", "[SaveLayout] Meta corrupt ({0}); rewriting defaults." },
+            { "log.meta_rewrite_failed", "[SaveLayout] Failed to rewrite Meta defaults: {0}" },
+            { "log.profile_bad", "[SaveLayout] Profile {0} {1}; backing up and nulling slot." },
+            { "log.profile_backup_failed", "[SaveLayout] Backup failed for profile {0}: {1}" },
+            { "log.side_bad", "[SaveLayout] Side {0} {1}; backing up and clearing side." },
+            { "log.side_backup_failed", "[SaveLayout] Backup failed for side {0}: {1}" },
+            { "log.backup_profile_delete_failed", "[SaveLayout] Backed up profile {0} but failed to delete source: {1}" },
+            { "log.backup_side_delete_failed", "[SaveLayout] Backed up side {0} but failed to delete source: {1}" },
+            { "log.atomic_delete_temp_failed", "[SaveLayout] Failed to delete replace backup temp: {0}" },
+            { "log.editor_prefix", "[SaveLayout Editor]" },
+
+            { "reason.empty", "empty" },
+            { "reason.corrupt_generic", "corrupt" },
+            { "reason.empty_content", "empty content" },
+            { "reason.null_deserialize", "null deserialize" },
+            { "reason.read_failed", "read failed: {0}" },
+            { "reason.corrupt_detail", "corrupt: {0}" },
+            { "reason.unknown", "unknown" },
+
+            { "status.Missing", "Missing" },
+            { "status.Ok", "Ok" },
+            { "status.Empty", "Empty" },
+            { "status.Corrupt", "Corrupt" },
+            { "status.NullInMemory", "NullInMemory" },
+
+            { "diagnose.summary_meta", "Meta={0} selected={1}" },
+            { "diagnose.summary_slot", " | P{0}={1} {2}" },
+            { "diagnose.side_ok", "side={0}(v={1})" },
+            { "diagnose.side_other", "side={0}" },
 
             // Demo overlay
             { "demo.title", "Save Layout Demo (F1 toggle)" },

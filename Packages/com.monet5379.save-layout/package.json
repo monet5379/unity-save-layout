@@ -1,0 +1,14 @@
+{
+  "name": "com.monet5379.save-layout",
+  "version": "0.1.0",
+  "displayName": "Save Layout",
+  "description": "프로필 슬롯 Main/Side/Meta Plain JSON 세이브 레이아웃",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  },
+  "author": {
+    "name": "monet5379",
+    "email": "monet5379@gmail.com"
+  }
+}

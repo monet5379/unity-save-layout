@@ -53,13 +53,46 @@ namespace SaveLayout
             }
         }
 
+        public static string FormatDiskStatus(SlotDiskStatus status) => T($"status.{status}");
+
+        public static string FormatFailureReason(string reason)
+        {
+            if (string.IsNullOrEmpty(reason))
+                return T("reason.unknown");
+
+            switch (reason)
+            {
+                case "empty":
+                    return T("reason.empty");
+                case "corrupt":
+                    return T("reason.corrupt_generic");
+                case "empty content":
+                    return T("reason.empty_content");
+                case "null deserialize":
+                    return T("reason.null_deserialize");
+            }
+
+            const string readFailed = "read failed: ";
+            if (reason.StartsWith(readFailed, StringComparison.Ordinal))
+                return T("reason.read_failed", reason.Substring(readFailed.Length));
+
+            const string corruptPrefix = "corrupt: ";
+            if (reason.StartsWith(corruptPrefix, StringComparison.Ordinal))
+            {
+                var detail = reason.Substring(corruptPrefix.Length);
+                return T("reason.corrupt_detail", FormatFailureReason(detail));
+            }
+
+            return reason;
+        }
+
         static void EnsureInitialized()
         {
             if (_initialized)
                 return;
 
             _initialized = true;
-            var stored = PlayerPrefs.GetInt(PrefsKey, (int)SaveLayoutLang.English);
+            var stored = PlayerPrefs.GetInt(PrefsKey, (int)SaveLayoutLang.Korean);
             _current = stored == (int)SaveLayoutLang.Korean
                 ? SaveLayoutLang.Korean
                 : SaveLayoutLang.English;

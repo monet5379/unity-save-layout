@@ -18,7 +18,7 @@ namespace SaveLayout
 
             var defaults = SaveHub.CreateDefault(SaveLayoutConfig.SlotCount);
             saveService.FlushEntireLayout(defaults);
-            Debug.Log("[SaveLayout] No disk data; created default hub.");
+            Debug.Log(SaveLayoutLocale.T("log.no_disk_data"));
             return defaults;
         }
 
@@ -56,14 +56,22 @@ namespace SaveLayout
             }
 
             var sb = new StringBuilder();
-            sb.Append($"Meta={report.MetaStatus} selected={report.SelectedProfileIndex}");
+            sb.Append(SaveLayoutLocale.T(
+                "diagnose.summary_meta",
+                SaveLayoutLocale.FormatDiskStatus(report.MetaStatus),
+                report.SelectedProfileIndex));
             for (var i = 0; i < report.Slots.Length; i++)
             {
                 var s = report.Slots[i];
+                var sideStatusText = SaveLayoutLocale.FormatDiskStatus(s.SideStatus);
                 var sidePart = s.SideStatus == SlotDiskStatus.Ok
-                    ? $"side={s.SideStatus}(v={(s.SideValid ? 1 : 0)})"
-                    : $"side={s.SideStatus}";
-                sb.Append($" | P{i}={s.Status} {sidePart}");
+                    ? SaveLayoutLocale.T("diagnose.side_ok", sideStatusText, s.SideValid ? 1 : 0)
+                    : SaveLayoutLocale.T("diagnose.side_other", sideStatusText);
+                sb.Append(SaveLayoutLocale.T(
+                    "diagnose.summary_slot",
+                    i,
+                    SaveLayoutLocale.FormatDiskStatus(s.Status),
+                    sidePart));
             }
 
             report.Summary = sb.ToString();

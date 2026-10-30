@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.monet5379.save-layout": "file:com.monet5379.save-layout",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.2d.animation": "13.0.4",
     "com.unity.2d.aseprite": "3.0.1",

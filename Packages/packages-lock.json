@@ -1,5 +1,13 @@
 {
   "dependencies": {
+    "com.monet5379.save-layout": {
+      "version": "file:com.monet5379.save-layout",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.2"
+      }
+    },
     "com.unity.2d.animation": {
       "version": "13.0.4",
       "depth": 0,

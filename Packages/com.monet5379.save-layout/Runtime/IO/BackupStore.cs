@@ -26,7 +26,7 @@ namespace SaveLayout
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[SaveLayout] Backed up profile {slotIndex} but failed to delete source: {e.Message}");
+                Debug.LogWarning(SaveLayoutLocale.T("log.backup_profile_delete_failed", slotIndex, e.Message));
             }
 
             return destPath;
@@ -49,7 +49,7 @@ namespace SaveLayout
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[SaveLayout] Backed up side {slotIndex} but failed to delete source: {e.Message}");
+                Debug.LogWarning(SaveLayoutLocale.T("log.backup_side_delete_failed", slotIndex, e.Message));
             }
 
             return destPath;
