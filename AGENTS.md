@@ -24,7 +24,7 @@ profile: personal
 unity-save-layout/
 ├── AGENTS.md
 ├── README.md
-├── docs/                                    ← 계약 다이어그램·motivation
+├── docs/                                    ← README 그림과 Mermaid 원본
 ├── Packages/com.monet5379.save-layout/      ← UPM 패키지 (Runtime · Editor)
 └── Assets/Demo/                             ← 놀이터. 비설치
 ```
@@ -33,7 +33,9 @@ unity-save-layout/
 
 ## 에이전트가 지킬 것
 
-- Kit **common** + **personal** (README 계약 + `docs/`; ADR는 요청 시만).
+- Kit **common** + **personal**.
+- **문서는 README와 AGENTS.md만** 둔다 (패키지 README · CHANGELOG 포함). motivation·Architecture·Overview 문서는 만들지 않는다 (Kit personal 대비 override). 용어집·ADR은 사용자가 요청할 때만.
+- 외부 사이트 링크와 회사·타이틀 이름을 문서에 쓰지 않는다.
 - `.meta` 생성·수정·삭제 금지 (Unity가 만든 뒤 커밋만).
 - 커밋은 사용자 **명시 요청** 시에만. Kit CommitMessages — `type(scope): 한글 제목` + **본문(why) 필수**
 - Demo를 출시 스키마·필수 설치 경로로 취급하지 않음. **이 repo**에서는 `Assets/Demo`만 쓰고 UPM Samples Import는 하지 않는다 (루트 README NOTE).

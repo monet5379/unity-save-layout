@@ -18,6 +18,18 @@ Unity용 프로필 세이브 레이아웃이에요. **슬롯당 Main 파일 1개
 
 정본: [`docs/diagrams/side-lane.ko.mmd`](docs/diagrams/side-lane.ko.mmd)
 
+## 왜 만들었나
+
+출시 타이틀을 만들면서 세이브가 한 파일에 몰리거나, 슬롯 하나의 실패가 전체를 오염시키는 구조를 여러 번 겪었어요. 그래서 게임플레이가 아니라 **디스크 레이아웃 계약**만 작게 떼어 냈어요.
+
+- **슬롯당 Main 하나** — 저장 · 실패 · 삭제의 단위가 분명해요.
+- **공유 Meta** — 선택 슬롯 같은 값이 세이브 세트와 함께 움직여요.
+- **실패는 그 슬롯만** — 손상 · 빈 파일은 로컬 `Backup/`으로 치우고 해당 슬롯만 비워요.
+- **Payload는 껍데기** — 타이틀 전용 필드는 JSON 객체로 게임이 소유해요.
+- **Main을 덮지 않는 옆 레인(Side)** — 런 이어하기 · 주기 스냅샷의 의미는 타이틀이 정하고, 패키지는 경로 · 원자 기록 · `valid` · 슬롯 연동 삭제만 고정해요.
+
+레거시 세이브 변환, payload 스키마 마이그레이션, 타이머 · Continue 같은 제품 규칙은 의도적으로 넣지 않았어요.
+
 ## 설치
 
 ### Git URL (권장)
@@ -165,11 +177,6 @@ Title 스크립트: `Assets/Demo/Title/` (`TitleFlow`, 뷰, `TitleUiBuilder`). �
 | Side | 세션/런: `runId`, `stage`, `runtime`, `timer` — 레이아웃 `valid`는 `SideData` |
 
 팩토리: `DemoProfilePayload.CreateNew` / `CreateSample`, `DemoSidePayload.CreateSession` / `CreateSample`. 왕복: `DemoPayloadCodec`. Entered 세션 버튼(하데스식): Start Run → Loot +100 → Give Up / Die(둘 다 `goldInRun`을 Main gold에 합산 후 `ClearSide`; Die는 `deathCount`도 증가). 출시 `GameData` 스키마 아님.
-
-## 관련
-
-- [Save Layout (사이트)](https://monet5379.github.io/projects/save-layout/) — 포트폴리오 케이스 스터디
-- [왜 만들었는지](docs/motivation.md)
 
 ## 라이선스
 

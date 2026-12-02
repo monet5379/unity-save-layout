@@ -2,7 +2,7 @@ namespace SaveLayout.Demo
 {
     /// <summary>
     /// Playground save-payload configuration (not a shipping title schema).
-    /// Maps Dragon-like hub vs run axes onto Profile Main / Side / Meta shells.
+    /// Maps hub (persistent) vs run (session) axes onto Profile Main / Side / Meta shells.
     /// </summary>
     public static class DemoSaveConfig
     {
