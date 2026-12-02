@@ -37,14 +37,10 @@ Unity용 프로필 세이브 레이아웃이다. **슬롯당 Main 파일 1개**,
 Package Manager → **+ → Install package from git URL**:
 
 ```text
-https://github.com/monet5379/unity-save-layout.git?path=/Packages/com.monet5379.save-layout#main
-```
-
-`#v0.1.0` 같은 태그 pin은 GitHub에 해당 태그를 push한 뒤에만 동작한다. 릴리스 전에는 `#main` 또는 커밋 SHA를 쓴다. 태그가 생기면 예:
-
-```text
 https://github.com/monet5379/unity-save-layout.git?path=/Packages/com.monet5379.save-layout#v0.1.0
 ```
+
+릴리스 태그로 버전을 고정한다. 개발 중인 최신 코드가 필요하면 `#main`을 쓴다.
 
 ### 로컬 임베디드
 
